@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f5f7" />
+  <title>RoadAssist · Settings</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="page-content" class="page-content ra-fade" hidden>
+      <div id="set-saved" class="banner is-success" hidden>Preferences updated.</div>
+
+      <section class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Operator Account</h2>
+              <p class="card-sub">Authenticated session details</p>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div style="padding:12px;border-radius:12px;background:var(--bg-page);">
+              <div class="card-sub">Name</div>
+              <strong id="set-name">—</strong>
+            </div>
+            <div style="padding:12px;border-radius:12px;background:var(--bg-page);">
+              <div class="card-sub">Email</div>
+              <strong id="set-email">—</strong>
+            </div>
+            <div style="padding:12px;border-radius:12px;background:var(--bg-page);">
+              <div class="card-sub">Role</div>
+              <strong id="set-role">operator</strong>
+            </div>
+            <div style="padding:12px;border-radius:12px;background:var(--bg-page);">
+              <div class="card-sub">Auth Backend</div>
+              <strong id="set-mode">—</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Application Preferences</h2>
+              <p class="card-sub">Map and camera defaults stored in this browser</p>
+            </div>
+          </div>
+          <div style="display:grid;gap:14px;">
+            <div>
+              <label for="set-map-style" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;">Default Map Layer</label>
+              <select id="set-map-style" class="select">
+                <option value="street">Street Map</option>
+                <option value="satellite">Satellite Imagery</option>
+              </select>
+            </div>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;">
+              <span><strong>Auto-save detected potholes to DB</strong><br /><span class="card-sub">Matches live GPS and uploads compressed snapshot</span></span>
+              <input id="set-autosave" type="checkbox" style="width:18px;height:18px;accent-color:var(--blue);" />
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;">
+              <span><strong>Auto-remove repaired potholes on revisit</strong><br /><span class="card-sub">Marks cleared after 8 clear camera frames within 25 m</span></span>
+              <input id="set-autoclean" type="checkbox" style="width:18px;height:18px;accent-color:var(--blue);" />
+            </label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button id="save-set-btn" class="btn btn-primary" type="button">Save Preferences</button>
+              <button id="set-logout-btn" class="btn" type="button" style="color:var(--rose);">Sign Out</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initProtectedShell, getPrefs, savePrefs } from "/roadassist/assets/shell.js";
+
+    const $ = (id) => document.getElementById(id);
+    const auth = await initProtectedShell({ activeRoute: "/settings", pageTitle: "Settings" });
+
+    $("set-name").textContent = auth.user.name || "Operator";
+    $("set-email").textContent = auth.user.email || "";
+    $("set-role").textContent = auth.user.role || "operator";
+    $("set-mode").textContent = auth.mode === "neon" ? "Neon PostgreSQL" : "Local Demo Store";
+
+    const prefs = getPrefs();
+    $("set-map-style").value = prefs.mapStyle === "satellite" ? "satellite" : "street";
+    $("set-autosave").checked = prefs.autoSave !== false;
+    $("set-autoclean").checked = prefs.autoClean !== false;
+
+    $("save-set-btn").addEventListener("click", () => {
+      savePrefs({
+        mapStyle: $("set-map-style").value,
+        autoSave: $("set-autosave").checked,
+        autoClean: $("set-autoclean").checked,
+      });
+      $("set-saved").hidden = false;
+      setTimeout(() => ($("set-saved").hidden = true), 2500);
+    });
+
+    $("set-logout-btn").addEventListener("click", async () => {
+      try {
+        await fetch("/api/auth?action=logout", { method: "POST", credentials: "same-origin" });
+      } finally {
+        window.location.replace("/login");
+      }
+    });
+  </script>
+</body>
+</html>

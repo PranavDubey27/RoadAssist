@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <rect width="400" height="260" fill="#f1f3f5"/>
+  <!-- Subtle city street grid -->
+  <g stroke="#dfe3e8" stroke-width="1.5">
+    <path d="M0 44 H400 M0 104 H400 M0 168 H400 M0 222 H400"/>
+    <path d="M52 0 V260 M138 0 V260 M236 0 V260 M338 0 V260"/>
+    <path d="M0 14 L180 120 M210 0 L400 112 M20 260 L195 160"/>
+  </g>
+  <!-- Blue and dark route lines -->
+  <path d="M24 224 C78 192, 108 164, 152 140 C196 116, 250 88, 366 36" stroke="#1e293b" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 7" opacity="0.55"/>
+  <path d="M18 198 C92 162, 146 130, 212 96 C268 68, 316 48, 382 26" stroke="#2563eb" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Small map markers -->
+  <g>
+    <circle cx="76" cy="170" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="192" cy="106" r="6" fill="#facc15" stroke="#0b0d10" stroke-width="2"/>
+    <circle cx="318" cy="54" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="290" cy="186" r="5" fill="#0b0d10" stroke="#ffffff" stroke-width="2"/>
+  </g>
+</svg>

@@ -3,573 +3,308 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#05070b" />
-  <title>RoadAssist · Live Maps, Driving Alerts &amp; Pothole Detection</title>
-  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png" />
-  <link rel="stylesheet" href="/roadassist/assets/vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="/roadassist/assets/app.css?v=8" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>RoadAssist · Road Intelligence &amp; Pothole Detection</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+  <link rel="stylesheet" href="/roadassist/assets/landing-survey.css" />
+  <script defer src="/roadassist/assets/roadassist-intro.js"></script>
+  <style>
+    .home-main {
+      width: 100%;
+      padding: 36px 4% 64px;
+      background: #ffffff;
+      display: grid;
+      gap: 40px;
+    }
+    .home-ctas {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+    .stage-wrap {
+      width: 100%;
+      background: #0b0d10;
+      border-radius: 20px;
+      padding: 16px;
+      color: #f8fafc;
+      display: grid;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(11, 13, 16, 0.16);
+    }
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 2px 6px;
+    }
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #e5e7eb;
+    }
+    .sim-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.16);
+      color: #facc15;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #facc15;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.85);
+    }
+    .cam-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: #171b22;
+      border: 1px solid #262c36;
+    }
+    .cam-btn {
+      min-height: 30px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cam-btn[aria-pressed="true"] {
+      background: #facc15;
+      color: #0b0d10;
+    }
+    .canvas-box {
+      position: relative;
+      height: clamp(320px, 48vh, 480px);
+      border-radius: 14px;
+      overflow: hidden;
+      background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(250, 204, 21, 0.08), #07080a 78%);
+      border: 1px solid #1f242d;
+    }
+    #hero-3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .telem-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .telem-cell {
+      background: #13161d;
+      border: 1px solid #232833;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: grid;
+      gap: 3px;
+    }
+    .telem-cell span {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #8b93a1;
+    }
+    .telem-cell strong {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      color: #f8fafc;
+    }
+    .telem-cell strong.is-locked { color: #34d399; }
+    .telem-cell strong.is-critical { color: #facc15; }
+    .cap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 1024px) {
+      .cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .home-main { padding: 24px 14px 48px; }
+      .telem-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cap-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <a href="#navigator" class="sr-only">Skip to Live Maps</a>
-
-  <!-- Top Navbar -->
-  <div class="topbar-wrap">
-    <header class="topbar">
-      <a class="brand" href="#top" aria-label="RoadAssist Home">
-        <img src="/roadassist/assets/roadassist-logo.png" alt="RoadAssist" class="brand-logo" />
+  <header class="pub-header">
+    <nav class="pub-nav" aria-label="Landing navigation">
+      <a class="pub-brand" href="/" aria-label="RoadAssist Home">
+        <img src="/roadassist/assets/roadassist-logo.png?v=2" alt="RoadAssist" class="brand-logo-img" />
       </a>
-
-      <nav id="nav-links" class="nav-links" aria-label="Primary navigation">
-        <a href="#navigator">Live Maps</a>
-        <a href="#radar">3D Car &amp; Potholes</a>
-        <a href="#database">Pothole DB</a>
-        <button id="menu-voice-btn" class="nav-menu-voice" type="button" aria-pressed="true">Voice alerts: On</button>
-      </nav>
-
-      <div class="nav-actions">
-        <button id="voice-toggle" class="nav-voice" type="button" aria-pressed="true">Voice on</button>
-        <button id="nav-report-btn" class="nav-cta" type="button">Report pothole</button>
-        <button id="nav-menu-btn" class="nav-menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle menu">
-          <svg class="ui-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      <div id="pub-links" class="pub-links">
+        <a href="#capabilities">Capabilities</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/detection">Detection</a>
+        <a href="/map">Live Map</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+      </div>
+      <div class="pub-actions">
+        <a class="btn pub-btn-ghost" href="/login">Sign In</a>
+        <a class="btn btn-yellow" href="/dashboard">Get Started</a>
+        <button id="pub-mobile-btn" class="pub-mobile-btn" type="button" aria-label="Toggle navigation" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         </button>
       </div>
-    </header>
-  </div>
+    </nav>
+  </header>
 
-  <main id="top">
-    <!-- Flagship Studio Hero: Editorial Typography + Live 3D Mercedes-Benz GLS 580 Proving Deck -->
-    <section class="hero" aria-label="RoadAssist 3D overview">
-      <div class="hero-grid-lines" aria-hidden="true"></div>
-      <div class="container hero-layout">
-        <div class="hero-head">
-          <div class="hero-copy hero-enter">
-            <span class="hero-kicker">
-              <span class="hero-live-dot" aria-hidden="true"></span>
-              <span>On-Device Vision · Route Intelligence</span>
-            </span>
-            <h1>See the road ahead.<br /><span>Before the impact.</span></h1>
-          </div>
-          <div class="hero-side hero-enter hero-enter-delay">
-            <p>
-              Real-time YOLO11n pothole detection, 150 m voice warnings, automatic route mapping, and self-clearing road records—built around your drive.
-            </p>
-            <div class="hero-ctas">
-              <a class="btn btn-studio-primary" href="#navigator">
-                <span>Open Live Maps</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              </a>
-              <button id="hero-camera-btn" class="btn btn-studio-ghost" type="button">Start Car Camera</button>
-            </div>
-          </div>
+  <main class="home-main">
+    <!-- Mandatory Rounded Black-Outlined Hero Box -->
+    <section class="hero-box ra-fade" aria-label="RoadAssist overview">
+      <div class="hero-left">
+        <h1>See the road ahead.<span>Before the impact.</span></h1>
+        <p class="home-desc">
+          RoadAssist brings pothole detection, GPS mapping, voice alerts and report analytics together in one road safety workspace.
+        </p>
+        <div class="home-ctas">
+          <a class="btn btn-yellow" href="/dashboard" style="min-height:46px;padding:0 24px;">Open Dashboard ↗</a>
+          <a class="btn btn-dark" href="/login" style="min-height:46px;padding:0 24px;">Operator Login</a>
         </div>
+      </div>
 
-        <div class="hero-stage hero-enter hero-enter-stage">
-          <div class="hero-stage-top">
-            <span class="hero-stage-badge">
-              <span class="hero-live-dot" aria-hidden="true"></span>
-              <span>GLS 580 · LIVE LIDAR</span>
-            </span>
-            <div class="hero-cam-switch" role="group" aria-label="Hero 3D camera angle">
-              <button class="hero-cam-btn" type="button" data-hero-view="showroom" aria-pressed="true">Showroom</button>
-              <button class="hero-cam-btn" type="button" data-hero-view="chase" aria-pressed="false">Chase</button>
-              <button class="hero-cam-btn" type="button" data-hero-view="low" aria-pressed="false">Low</button>
-            </div>
-          </div>
-
-          <canvas id="hero-3d" class="hero-canvas" aria-label="Live 3D Mercedes-Benz GLS 580 SUV scanning road potholes"></canvas>
-
-          <div class="hero-telem-bar" aria-live="off">
-            <div class="hero-telem-cell">
-              <span class="hero-telem-k">SCAN STATUS</span>
-              <strong id="hero-telem-status" class="hero-telem-v is-clear">CLEAR</strong>
-            </div>
-            <div class="hero-telem-cell">
-              <span class="hero-telem-k">TARGET RANGE</span>
-              <strong id="hero-telem-dist" class="hero-telem-v">— m</strong>
-            </div>
-            <div class="hero-telem-cell">
-              <span class="hero-telem-k">CORRIDOR</span>
-              <strong id="hero-telem-lane" class="hero-telem-v">CENTER</strong>
-            </div>
-            <div class="hero-telem-cell hero-telem-hide-sm">
-              <span class="hero-telem-k">ENGINE</span>
-              <strong class="hero-telem-v">YOLO11n · 320px</strong>
-            </div>
-          </div>
+      <div class="survey-panel" aria-label="Road survey illustration">
+        <div class="survey-top">
+          <span class="survey-badge">Road Survey</span>
+          <span class="survey-sub">Detection Workflow</span>
         </div>
-
-        <div class="hero-specs hero-enter hero-enter-delay">
-          <div class="hero-spec">
-            <strong>150 m</strong>
-            <span>Advance voice &amp; 3D car warning</span>
-          </div>
-          <div class="hero-spec">
-            <strong>84 ms</strong>
-            <span>On-device browser inference</span>
-          </div>
-          <div class="hero-spec">
-            <strong>Auto-Sync</strong>
-            <span>Saves new &amp; clears repaired hazards</span>
-          </div>
+        <div class="survey-art">
+          <img src="/roadassist/assets/road-segment.svg" alt="Isometric 3D asphalt road segment with two potholes and blue YOLO detection bounding boxes" />
+        </div>
+        <div class="survey-caption">
+          <span>Road Segment Illustration</span>
+          <span>YOLO11n · GPS Route</span>
         </div>
       </div>
     </section>
 
-    <!-- Google-Maps-Style Live Navigation & Car Camera Workspace -->
-    <section id="navigator" class="navigator-section" aria-label="RoadAssist Live Maps Workspace">
-      <div class="container">
-        <div id="gmaps-shell" class="gmaps-shell">
-          <div id="map" class="map" aria-label="Interactive road map"></div>
+    <!-- Animated 3D Mercedes-Benz GLS 580 Pothole Avoidance Scene -->
+    <section class="stage-wrap ra-fade" aria-label="Animated 3D Mercedes-Benz GLS 580 pothole avoidance scene">
+      <div class="stage-top">
+        <span class="stage-badge">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Mercedes-Benz GLS 580 · Live LiDAR</span>
+          <span class="sim-tag">SIMULATED 3D TELEMETRY</span>
+        </span>
+        <div class="cam-switch" role="group" aria-label="3D camera view">
+          <button class="cam-btn" type="button" data-hero-view="showroom" aria-pressed="true">Showroom</button>
+          <button class="cam-btn" type="button" data-hero-view="chase" aria-pressed="false">Chase</button>
+          <button class="cam-btn" type="button" data-hero-view="low" aria-pressed="false">Low</button>
+        </div>
+      </div>
 
-          <!-- Top-Left Floating Search Bar + Directions/Place Drawer -->
-          <div class="gm-left-stack">
-            <div class="gm-search-bar">
-              <button id="drawer-toggle-btn" class="gm-icon-btn" type="button" aria-label="Toggle directions and place panel" aria-expanded="false">
-                <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
-              </button>
-              <label for="destination" class="sr-only">Search RoadAssist Maps</label>
-              <input id="destination" class="gm-search-input" type="search" placeholder="Search road or place..." autocomplete="off" />
-              <button id="search-clear" class="gm-icon-btn" type="button" aria-label="Clear search" hidden>
-                <svg class="ui-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              </button>
-              <button id="search" class="gm-icon-btn" type="button" aria-label="Search place">
-                <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              </button>
-              <button id="directions-toggle-btn" class="gm-icon-btn directions-btn" type="button" aria-label="Open Directions planner" title="Directions">
-                <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18v-5a3 3 0 0 1 3-3h7"/><polyline points="15 6 19 10 15 14"/></svg>
-              </button>
-            </div>
+      <div class="canvas-box">
+        <canvas id="hero-3d" aria-label="Animated 3D Mercedes-Benz GLS 580 SUV steering around potholes"></canvas>
+      </div>
 
-            <div id="results" class="gm-autocomplete" role="listbox" aria-label="Place suggestions" hidden></div>
-
-            <!-- Collapsible Google Maps Drawer -->
-            <aside id="gm-drawer" class="gm-drawer" aria-label="Map details and directions" hidden>
-              <div class="gm-drawer-head">
-                <div class="gm-mode-tabs" role="group" aria-label="Drawer mode">
-                  <button id="tab-place-btn" class="gm-mode-tab" type="button" aria-pressed="true">Place</button>
-                  <button id="tab-directions-btn" class="gm-mode-tab" type="button" aria-pressed="false">Directions</button>
-                </div>
-                <button id="drawer-close-btn" class="gm-icon-btn" type="button" aria-label="Close panel" style="width:44px;height:44px;">
-                  <svg class="ui-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
-              </div>
-
-              <!-- Place Details View -->
-              <div id="drawer-place-view" class="gm-drawer-body">
-                <div>
-                  <h2 id="destination-title" class="gm-place-title">Tap map or search</h2>
-                  <div id="place-coords" class="gm-place-meta">Pick a location to view coordinates or start directions.</div>
-                </div>
-                <div class="gm-place-actions">
-                  <button id="place-directions-btn" class="gm-btn-blue" type="button">
-                    <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18v-5a3 3 0 0 1 3-3h7"/><polyline points="15 6 19 10 15 14"/></svg>
-                    Directions
-                  </button>
-                  <button id="place-start-btn" class="gm-btn-soft" type="button" disabled>
-                    <svg class="ui-svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                    Start drive
-                  </button>
-                  <button id="place-origin-btn" class="gm-btn-soft" type="button">Set as start</button>
-                  <button id="place-report-btn" class="gm-btn-soft" type="button">
-                    <svg class="ui-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                    Report pothole
-                  </button>
-                </div>
-              </div>
-
-              <!-- Directions & Route Alternatives View -->
-              <div id="drawer-directions-view" class="gm-drawer-body" hidden>
-                <div class="gm-waypoints">
-                  <div class="gm-wp-icons" aria-hidden="true">
-                    <span class="gm-wp-dot-start"></span>
-                    <span class="gm-wp-line"></span>
-                    <span class="gm-wp-pin-end" style="color:#ea4335;">
-                      <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>
-                    </span>
-                  </div>
-                  <div class="gm-wp-inputs">
-                    <div class="gm-wp-input-wrap">
-                      <label for="origin-input" class="sr-only">Starting point</label>
-                      <input id="origin-input" class="gm-wp-input" type="text" placeholder="Your location (GPS) or start address..." autocomplete="off" />
-                      <div id="origin-results" class="gm-autocomplete" style="position:absolute;left:0;right:0;top:44px;z-index:20;" hidden></div>
-                    </div>
-                    <div class="gm-wp-input-wrap">
-                      <label for="dest-input" class="sr-only">Destination</label>
-                      <input id="dest-input" class="gm-wp-input" type="text" placeholder="Destination or tap map..." autocomplete="off" />
-                      <div id="dest-results" class="gm-autocomplete" style="position:absolute;left:0;right:0;top:44px;z-index:20;" hidden></div>
-                    </div>
-                  </div>
-                  <button id="swap-waypoints-btn" class="gm-swap-btn" type="button" title="Swap origin and destination" aria-label="Swap starting point and destination">
-                    <svg class="ui-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0-3 3m3-3 3 3"/><path d="M17 8v12m0 0 3-3m-3 3-3-3"/></svg>
-                  </button>
-                </div>
-
-                <div class="gm-wp-actions">
-                  <button id="use-gps-origin-btn" class="gm-btn-soft" type="button">
-                    <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
-                    GPS
-                  </button>
-                  <button id="route-button" class="gm-btn-blue" type="button">Get routes</button>
-                  <button id="start-button" class="gm-btn-blue" type="button" style="background:#0f9d58;" disabled>
-                    <svg class="ui-svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                    Start
-                  </button>
-                </div>
-
-                <div id="route-meta" class="gm-place-meta">Choose start and destination to view routes and nearby potholes.</div>
-
-                <!-- Route Alternatives -->
-                <div id="route-alternatives" class="gm-alt-list"></div>
-
-                <!-- Sub-tabs: Turn-by-turn Steps vs Potholes within 150m -->
-                <div class="gm-subtabs" role="tablist">
-                  <button id="subtab-steps" class="gm-subtab" type="button" role="tab" aria-selected="true">Steps</button>
-                  <button id="subtab-hazards" class="gm-subtab" type="button" role="tab" aria-selected="false">Potholes (<span id="hazard-count">0</span>)</button>
-                </div>
-
-                <div id="steps" class="gm-steps-list">
-                  <div class="empty">Turn instructions appear after calculating a route.</div>
-                </div>
-
-                <div id="hazards" class="hazard-list" hidden>
-                  <div class="empty">Calculate a route to check potholes within 150 m.</div>
-                </div>
-              </div>
-            </aside>
-          </div>
-
-          <!-- Top Floating Google Maps Filter Chips -->
-          <div class="gm-chips-row" role="toolbar" aria-label="Quick map actions">
-            <button id="chip-potholes" class="gm-chip" type="button" aria-pressed="true">
-              <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-              Potholes (<span id="active-pothole-badge">0</span>)
-            </button>
-            <button id="camera-toggle" class="gm-chip camera-chip" type="button" aria-pressed="false">
-              <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              Car Camera
-            </button>
-            <button id="locate-button" class="gm-chip" type="button">
-              <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
-              My Location
-            </button>
-            <button id="report-open-button" class="gm-chip" type="button">
-              <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Report Pothole
-            </button>
-            <span id="db-badge" class="gm-chip db-chip">Syncing DB…</span>
-          </div>
-
-          <!-- Live Driving Top Green Banner -->
-          <div class="drive-banner" aria-live="polite">
-            <span id="banner-icon" class="banner-icon" aria-hidden="true">
-              <svg class="ui-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg>
-            </span>
-            <div class="banner-copy">
-              <small id="banner-next-hint">NEXT DIRECTION</small>
-              <strong id="banner-text">Continue on route</strong>
-            </div>
-            <span id="banner-distance" class="banner-distance"></span>
-          </div>
-
-          <!-- Live Driving Bottom Google Maps ETA Bar -->
-          <div class="drive-eta-bar" aria-live="polite">
-            <div class="eta-stats">
-              <div id="eta-primary" class="eta-primary">-- min</div>
-              <div id="eta-sub" class="eta-sub">-- km · Guidance active</div>
-            </div>
-            <div class="eta-actions">
-              <button id="hud-voice-btn" class="gm-btn-soft" type="button">Voice on</button>
-              <button id="hud-recenter-btn" class="gm-btn-soft" type="button" aria-label="Recenter map">
-                <svg class="ui-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
-              </button>
-              <button id="stop-button" class="eta-exit-btn" type="button">Exit</button>
-            </div>
-          </div>
-
-          <!-- Bottom-Left Live 3D Driving Twin PIP -->
-          <div id="twin-pip" class="twin-pip">
-            <canvas id="twin-3d" aria-label="Live 3D driving twin"></canvas>
-            <span class="twin-badge">LIVE 3D CAR</span>
-          </div>
-
-          <!-- Car Camera Dock -->
-          <section id="camera-dock" class="camera-dock" aria-label="Car Camera pothole scan" hidden>
-            <div class="camera-dock-head">
-              <span id="camera-status">Camera off</span>
-              <button id="camera-close" class="camera-close" type="button" aria-label="Stop camera">×</button>
-            </div>
-            <div class="camera-frame">
-              <video id="camera-video" autoplay muted playsinline></video>
-              <img id="camera-sample-img" alt="Road camera pothole preview" hidden />
-              <canvas id="camera-overlay" aria-hidden="true"></canvas>
-            </div>
-            <div id="camera-telemetry" class="camera-telemetry" hidden></div>
-            <label class="camera-autosave-row">
-              <span class="camera-autosave-label">
-                <input id="camera-autosave-toggle" type="checkbox" checked />
-                <span>Auto-save to route DB</span>
-              </span>
-              <span id="camera-autosave-count" class="camera-autosave-badge">0 saved</span>
-            </label>
-            <label class="camera-autosave-row">
-              <span class="camera-autosave-label">
-                <input id="camera-autoclean-toggle" type="checkbox" checked />
-                <span>Auto-remove fixed</span>
-              </span>
-              <span id="camera-autoclean-count" class="camera-autosave-badge is-clean">0 cleared</span>
-            </label>
-            <div id="camera-note" class="camera-note">
-              On-device YOLO11n detection. Frames stay on this device unless you save a report.
-            </div>
-            <div class="camera-dock-actions">
-              <button id="camera-sample-btn" class="camera-retry" type="button">Test Sample</button>
-              <button id="camera-capture" class="camera-capture-btn" type="button" hidden>Capture &amp; Report</button>
-              <button id="camera-retry" class="camera-retry" type="button" hidden>Retry detector</button>
-            </div>
-          </section>
-
-          <!-- Bottom-Right Google Maps Control Cluster -->
-          <div class="gm-right-controls">
-            <div class="gm-layers-wrap">
-              <button id="layers-btn" class="gm-fab" type="button" aria-label="Map layers and 3D twin" aria-expanded="false" title="Layers">
-                <svg class="ui-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-              </button>
-              <div id="layers-popover" class="gm-layers-popover" hidden>
-                <div style="font-size:12px;font-weight:800;">Map Style</div>
-                <div class="gm-layer-grid">
-                  <button class="gm-layer-opt" type="button" data-map-style="street" aria-pressed="true">Street</button>
-                  <button class="gm-layer-opt" type="button" data-map-style="dark" aria-pressed="false">Night</button>
-                  <button class="gm-layer-opt" type="button" data-map-style="satellite" aria-pressed="false">Satellite</button>
-                </div>
-                <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;padding-top:4px;">
-                  <input id="toggle-twin-pip" type="checkbox" checked />
-                  <span>Show Live 3D Car</span>
-                </label>
-                <div style="border-top:1px solid #e2e8f0;padding-top:8px;display:grid;gap:6px;">
-                  <div style="font-size:12px;font-weight:800;">Voice Alert Thresholds</div>
-                  <label style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;gap:6px;">
-                    <span>Advance alert</span>
-                    <select id="alert-far-select" style="padding:3px 6px;border-radius:6px;border:1px solid #cbd5e1;font-size:11px;">
-                      <option value="100">100 m</option>
-                      <option value="150" selected>150 m</option>
-                      <option value="200">200 m</option>
-                      <option value="300">300 m</option>
-                    </select>
-                  </label>
-                  <label style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;cursor:pointer;">
-                    <input id="alert-near-toggle" type="checkbox" checked />
-                    <span>Close alert at 50 m</span>
-                  </label>
-                </div>
-                <div style="border-top:1px solid #e2e8f0;padding-top:8px;display:grid;gap:4px;font-size:11px;color:#475569;">
-                  <div style="font-weight:800;color:#0f172a;">Map Markers</div>
-                  <div><span class="legend-swatch verified"></span> Verified pothole</div>
-                  <div><span class="legend-swatch pending"></span> Pending / Unverified</div>
-                  <div><span class="legend-swatch onroute"></span> Within 150 m of route</div>
-                </div>
-              </div>
-            </div>
-
-            <button id="fullscreen-btn" class="gm-fab" type="button" aria-label="Toggle fullscreen map" title="Fullscreen map">
-              <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-            </button>
-            <button id="recenter-fab" class="gm-fab" type="button" aria-label="Center on my location" title="Your location">
-              <svg class="ui-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
-            </button>
-
-            <div class="gm-zoom-group" role="group" aria-label="Map zoom controls">
-              <button id="zoom-in-btn" type="button" aria-label="Zoom in">
-                <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              </button>
-              <button id="zoom-out-btn" type="button" aria-label="Zoom out">
-                <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Offline Tile Feedback -->
-          <div id="map-feedback" class="map-feedback" role="status" hidden>
-            Map tiles did not load. Check your internet connection, then retry.
-            <button id="map-retry" type="button">Retry map</button>
-          </div>
-
-          <!-- Floating Status Pill -->
-          <div id="status" class="gm-status-toast" role="status" aria-live="polite">
-            Search a place or tap anywhere on the map to plan a route.
-          </div>
+      <div class="telem-strip" aria-live="off">
+        <div class="telem-cell">
+          <span>SCAN STATUS (SIM)</span>
+          <strong id="hero-telem-status" class="is-clear">CLEAR</strong>
+        </div>
+        <div class="telem-cell">
+          <span>TARGET RANGE (SIM)</span>
+          <strong id="hero-telem-dist">— m</strong>
+        </div>
+        <div class="telem-cell">
+          <span>CORRIDOR (SIM)</span>
+          <strong id="hero-telem-lane">CENTER</strong>
+        </div>
+        <div class="telem-cell">
+          <span>DETECTION MODEL</span>
+          <strong>YOLO11n · 320px ONNX</strong>
         </div>
       </div>
     </section>
 
-    <!-- Interactive 3D Car & Pothole Structure -->
-    <section id="radar" class="band-dark" aria-label="Interactive 3D Car and Pothole structure">
-      <div class="container">
-        <div class="radar-split">
-          <div class="globe-wrap" title="Drag to rotate 3D Car and Pothole model">
-            <div class="model-mode-bar" role="group" aria-label="3D model camera view">
-              <button class="model-mode-btn" type="button" data-model-mode="scan" aria-pressed="true">Drive Scan</button>
-              <button class="model-mode-btn" type="button" data-model-mode="pothole" aria-pressed="false">Inspect Pothole</button>
-              <button class="model-mode-btn" type="button" data-model-mode="vehicle" aria-pressed="false">Car View</button>
-            </div>
-            <canvas id="car-pothole-3d" aria-label="Interactive 3D Mercedes-Benz GLS 580 SUV and asphalt pothole road model"></canvas>
-            <div class="globe-caption">Drag 360° to rotate · <span id="globe-pin-count">Live Neon incidents</span></div>
-          </div>
-
-          <div>
-            <h2 style="margin:0 0 12px; font-size:clamp(24px,3.2vw,36px); line-height:1.15;">
-              3D Car &amp; Pothole Detection View
-            </h2>
-            <p style="color:var(--text-muted-dark); font-size:14px; line-height:1.6;">
-              Switch angles to inspect road potholes ahead of the vehicle, YOLO bounding boxes, and distance alerts along your route.
-            </p>
-            <div class="check-list">
-              <div class="check-item">
-                <div><strong>150 m &amp; 50 m Voice Alerts</strong><span>Warns you ahead of saved potholes along your active driving route.</span></div>
-              </div>
-              <div class="check-item">
-                <div><strong>On-Device Camera Detection</strong><span>OpenCV.js and YOLO11n run locally in the browser without uploading raw video.</span></div>
-              </div>
-              <div class="check-item">
-                <div><strong>Verified Pothole Reports</strong><span>Save confirmed coordinates and optional photos directly to the RoadAssist database.</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Live Pothole Database Explorer -->
-    <section id="database" class="band-dark" aria-label="Pothole database explorer">
-      <div class="container">
-        <div class="section-header" style="margin-bottom:28px;">
-          <h2 style="margin-top:0;">Saved Pothole Reports</h2>
-          <p>Filter reports, show locations on the map, update status, or log a new pothole.</p>
-        </div>
-
-        <div class="db-controls">
-          <div class="db-filters" role="group" aria-label="Filter incidents by status">
-            <button class="filter-chip" type="button" data-filter="active" aria-pressed="true">Active hazards</button>
-            <button class="filter-chip" type="button" data-filter="route" aria-pressed="false">On current route (150 m)</button>
-            <button class="filter-chip" type="button" data-filter="pending" aria-pressed="false">Pending / Unverified</button>
-            <button class="filter-chip" type="button" data-filter="Verified" aria-pressed="false">Verified</button>
-            <button class="filter-chip" type="button" data-filter="all" aria-pressed="false">Include resolved/rejected</button>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="db-refresh-btn" class="btn" type="button">Refresh DB</button>
-            <button id="db-report-btn" class="btn btn-primary" type="button">+ Report Pothole</button>
-          </div>
-        </div>
-
-        <div id="db-state-banner" class="db-state-banner" role="status" aria-live="polite" hidden></div>
-
-        <div id="db-grid" class="db-grid" aria-live="polite">
-          <div class="empty">Loading pothole records…</div>
-        </div>
-      </div>
+    <section id="capabilities" class="cap-grid ra-fade" aria-label="Platform capabilities">
+      <a class="card card-hover" href="/detection">
+        <div class="kpi-label"><span>01 · DETECTION</span><span class="kpi-dot yellow"></span></div>
+        <h3 style="margin:10px 0 6px;font-size:17px;">Image &amp; Video Scan</h3>
+        <p class="card-sub">On-device YOLO11n inference with bounding boxes, confidence scores, and size estimates.</p>
+      </a>
+      <a class="card card-hover" href="/camera">
+        <div class="kpi-label"><span>02 · LIVE CAMERA</span><span class="kpi-dot green"></span></div>
+        <h3 style="margin:10px 0 6px;font-size:17px;">Auto Pothole Sync</h3>
+        <p class="card-sub">Real-time dashcam feed with GPS matching, deduplication, auto-save, and activity log.</p>
+      </a>
+      <a class="card card-hover" href="/map">
+        <div class="kpi-label"><span>03 · LIVE MAP</span><span class="kpi-dot blue"></span></div>
+        <h3 style="margin:10px 0 6px;font-size:17px;">GPS &amp; Route Alerts</h3>
+        <p class="card-sub">Interactive Leaflet map with real DB pins, route hazards, and 100/150/200 m voice cues.</p>
+      </a>
+      <a class="card card-hover" href="/analytics">
+        <div class="kpi-label"><span>04 · ANALYTICS</span><span class="kpi-dot slate"></span></div>
+        <h3 style="margin:10px 0 6px;font-size:17px;">Live DB Insights</h3>
+        <p class="card-sub">Real-time status breakdowns, confidence distribution, hotspots, and resolution trends.</p>
+      </a>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="container" style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-      <span style="display:inline-flex;padding:6px 14px;border-radius:12px;background:rgba(255,255,255,0.96);">
-        <img src="/roadassist/assets/roadassist-logo.png" alt="RoadAssist" style="height:28px;width:auto;display:block;" />
-      </span>
-      <div>RoadAssist · Route Planning, Voice Alerts &amp; Pothole Detection</div>
-    </div>
+  <footer class="pub-footer">
+    <span>RoadAssist · Road Intelligence &amp; Pothole Safety Platform</span>
+    <span style="display:flex;gap:18px;flex-wrap:wrap;">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/faq">FAQ</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/login">Sign In</a>
+    </span>
   </footer>
 
-  <!-- User-Confirmed Pothole Report Modal -->
-  <div id="report-modal" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
-      <div class="modal-head">
-        <h2 id="report-modal-title">Confirm &amp; Submit Pothole Report</h2>
-        <button id="report-close" class="camera-close" type="button" aria-label="Close report dialog">×</button>
-      </div>
+  <script type="module">
+    import { initHero3D } from "/roadassist/assets/scenes3d.js?v=10";
 
-      <form id="report-form" class="form-grid" novalidate>
-        <div class="safety-notice">
-          <strong>Safety &amp; Verification Notice:</strong> Submit reports only as a passenger or while safely stopped. GPS records where you submitted this report; GPS alone does not verify a pothole exists. Saved reports start as <strong>Pending / Unverified</strong>.
-        </div>
+    const menuBtn = document.getElementById("pub-mobile-btn");
+    const links = document.getElementById("pub-links");
+    menuBtn?.addEventListener("click", () => {
+      const open = links.classList.toggle("is-open");
+      menuBtn.setAttribute("aria-expanded", String(open));
+    });
 
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="report-use-gps" class="btn" type="button" style="flex:1">Get my GPS</button>
-          <button id="report-use-map" class="btn" type="button" style="flex:1">Use map center</button>
-        </div>
+    const canvas = document.getElementById("hero-3d");
+    const statusEl = document.getElementById("hero-telem-status");
+    const distEl = document.getElementById("hero-telem-dist");
+    const laneEl = document.getElementById("hero-telem-lane");
 
-        <div class="form-row-2">
-          <div class="field">
-            <label for="report-lat">Latitude</label>
-            <input id="report-lat" name="latitude" type="number" step="0.000001" required placeholder="e.g. 28.6139" />
-          </div>
-          <div class="field">
-            <label for="report-lon">Longitude</label>
-            <input id="report-lon" name="longitude" type="number" step="0.000001" required placeholder="e.g. 77.2090" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="report-accuracy">GPS Location Accuracy</label>
-          <input id="report-accuracy" name="location_accuracy_display" type="text" value="Not captured via GPS yet" readonly />
-        </div>
-
-        <div class="form-row-2">
-          <div class="field">
-            <label for="report-label">Hazard Label</label>
-            <input id="report-label" name="label" type="text" maxlength="80" value="Pothole" required />
-          </div>
-          <div class="field">
-            <label for="report-size">Estimated Size</label>
-            <select id="report-size" name="size_label">
-              <option value="Small">Small</option>
-              <option value="Medium" selected>Medium</option>
-              <option value="Large">Large</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="field">
-            <label for="report-source">Source</label>
-            <input id="report-source" name="source" type="text" value="user-report" readonly />
-          </div>
-          <div class="field">
-            <label for="report-confidence">Confidence (0–1)</label>
-            <input id="report-confidence" name="confidence" type="number" step="0.01" min="0" max="1" value="1.00" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="report-notes">Notes (optional, max 500 chars)</label>
-          <textarea id="report-notes" name="notes" maxlength="500" placeholder="Optional road landmark or lane"></textarea>
-        </div>
-
-        <div class="field">
-          <label for="report-photo-file">Optional Photo (compressed to ≤ 500 KB)</label>
-          <input id="report-photo-file" type="file" accept="image/jpeg,image/png,image/webp" />
-        </div>
-
-        <div id="report-photo-preview" class="photo-preview-box" hidden>
-          <img id="report-photo-img" alt="Compressed pothole evidence preview" />
-          <button id="report-photo-clear" class="btn" type="button" style="min-height:36px;">Remove photo</button>
-        </div>
-
-        <label class="confirm-check">
-          <input id="report-confirm" type="checkbox" required />
-          <span>I confirm this pothole location and want to save this report to RoadAssist.</span>
-        </label>
-
-        <div id="report-error" class="camera-note error" role="alert" hidden></div>
-
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
-          <button id="report-cancel" class="btn" type="button">Cancel</button>
-          <button id="report-submit" class="btn btn-primary" type="submit">Save Pothole Report</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script src="/roadassist/assets/vendor/leaflet/leaflet.js"></script>
-  <script src="/roadassist/assets/roadassist-camera.js?v=10"></script>
-  <script type="module" src="/roadassist/assets/app.js?v=10"></script>
+    if (canvas) {
+      const hero = initHero3D(canvas, {
+        onTelemetry({ distanceM, status, lane }) {
+          if (statusEl) {
+            statusEl.textContent = status === "CLEAR" ? "CLEAR" : status === "AVOIDING" ? "AVOIDING" : "SCAN LOCK";
+            statusEl.className = status === "AVOIDING" ? "is-critical" : status === "LOCKED" ? "is-locked" : "is-clear";
+          }
+          if (distEl) distEl.textContent = distanceM != null ? `${distanceM} m` : "— m";
+          if (laneEl) laneEl.textContent = lane || "CENTER";
+        },
+      });
+      document.querySelectorAll("[data-hero-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-hero-view]").forEach((b) =>
+            b.setAttribute("aria-pressed", String(b === btn))
+          );
+          hero?.setView?.(btn.dataset.heroView);
+        });
+      });
+    }
+  </script>
 </body>
 </html>

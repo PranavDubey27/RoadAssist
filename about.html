@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>RoadAssist · About</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+</head>
+<body>
+  <header class="pub-header">
+    <nav class="pub-nav" aria-label="Site navigation">
+      <a class="pub-brand" href="/"><img src="/roadassist/assets/roadassist-logo.png?v=2" alt="RoadAssist" class="brand-logo-img" /></a>
+      <div class="pub-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/detection">Detection</a>
+        <a href="/map">Live Map</a>
+        <a href="/about" class="active">About</a>
+        <a href="/contact">Contact</a>
+      </div>
+      <div class="pub-actions">
+        <a class="btn pub-btn-ghost" href="/login">Sign In</a>
+        <a class="btn btn-yellow" href="/dashboard">Get Started</a>
+      </div>
+    </nav>
+  </header>
+
+  <main style="width:100%;padding:56px 5% 72px;background:#fff;display:grid;gap:36px;">
+    <section style="max-width:860px;display:grid;gap:14px;">
+      <span class="kpi-label" style="justify-content:flex-start;gap:8px;"><span class="kpi-dot yellow"></span>ABOUT ROADASSIST</span>
+      <h1 style="margin:0;font-size:clamp(34px,4.8vw,56px);letter-spacing:-0.04em;line-height:1.05;">Built for safer roads through on-device intelligence.</h1>
+      <p style="margin:0;font-size:16.5px;line-height:1.65;color:var(--text-muted);">
+        RoadAssist combines browser-based YOLO11n computer vision, GPS hazard mapping, voice warnings, and persistent PostgreSQL reporting so drivers and road operators can detect, track, and resolve potholes faster.
+      </p>
+    </section>
+
+    <section class="grid-3">
+      <article class="card">
+        <div class="kpi-label"><span>01 · ON-DEVICE VISION</span><span class="kpi-dot yellow"></span></div>
+        <h3 style="margin:10px 0 6px;">Local YOLO11n Inference</h3>
+        <p class="card-sub">Frames are processed directly in the browser via ONNX Runtime Web and OpenCV.js without streaming raw video to external servers.</p>
+      </article>
+      <article class="card">
+        <div class="kpi-label"><span>02 · LIVE MAPPING</span><span class="kpi-dot green"></span></div>
+        <h3 style="margin:10px 0 6px;">GPS Route Intelligence</h3>
+        <p class="card-sub">Verified pothole coordinates appear on an interactive Leaflet map with OSRM routing and 100 m / 150 m / 200 m spoken alerts.</p>
+      </article>
+      <article class="card">
+        <div class="kpi-label"><span>03 · TEAM ANALYTICS</span><span class="kpi-dot blue"></span></div>
+        <h3 style="margin:10px 0 6px;">Real Database Tracking</h3>
+        <p class="card-sub">Neon PostgreSQL stores pothole reports, evidence images, statuses, and admin contact messages securely.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="pub-footer">
+    <span>RoadAssist · Road Intelligence &amp; Pothole Safety Platform</span>
+    <span style="display:flex;gap:18px;flex-wrap:wrap;"><a href="/about">About</a><a href="/contact">Contact</a><a href="/faq">FAQ</a><a href="/privacy">Privacy</a></span>
+  </footer>
+</body>
+</html>

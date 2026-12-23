@@ -3,6 +3,7 @@ import { neon } from "@neondatabase/serverless";
 
 const ALLOWED_SIZES = new Set(["Small", "Medium", "Large", "Unknown"]);
 const ALLOWED_SOURCES = new Set(["user-report", "camera-confirmed"]);
+const ALLOWED_STATUSES = new Set(["Needs review", "Verified", "Resolved", "Rejected"]);
 const MAX_PHOTO_BYTES = 512 * 1024;
 const MAX_NOTES_LEN = 500;
 const MAX_LABEL_LEN = 80;
@@ -107,6 +108,38 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
+let incidentsSchemaReady = false;
+
+async function ensureIncidentsTable(sql) {
+  if (incidentsSchemaReady) return;
+  await sql`
+    CREATE TABLE IF NOT EXISTS incidents (
+      id TEXT PRIMARY KEY,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      source TEXT NOT NULL DEFAULT 'user-report',
+      label TEXT NOT NULL DEFAULT 'Pothole',
+      confidence DOUBLE PRECISION NOT NULL DEFAULT 1.0 CHECK (confidence >= 0 AND confidence <= 1),
+      size_label TEXT NOT NULL DEFAULT 'Medium' CHECK (size_label IN ('Small', 'Medium', 'Large', 'Unknown')),
+      latitude DOUBLE PRECISION NOT NULL CHECK (latitude >= -90 AND latitude <= 90),
+      longitude DOUBLE PRECISION NOT NULL CHECK (longitude >= -180 AND longitude <= 180),
+      status TEXT NOT NULL DEFAULT 'Needs review' CHECK (status IN ('Needs review', 'Verified', 'Resolved', 'Rejected')),
+      notes TEXT NOT NULL DEFAULT '' CHECK (char_length(notes) <= 500),
+      is_sample BOOLEAN NOT NULL DEFAULT FALSE,
+      evidence_data BYTEA
+    )
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS idx_incidents_active_created
+      ON incidents (created_at DESC)
+      WHERE LOWER(status) NOT IN ('resolved', 'rejected')
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS idx_incidents_geo
+      ON incidents (latitude, longitude)
+  `;
+  incidentsSchemaReady = true;
+}
+
 export default async function handler(request, response) {
   response.setHeader("X-Content-Type-Options", "nosniff");
 
@@ -115,14 +148,31 @@ export default async function handler(request, response) {
     return response.status(405).json({ error: "Method not allowed." });
   }
 
-  if (!process.env.DATABASE_URL) {
+  const dbUrl = (process.env.DATABASE_URL || "").trim();
+  if (!dbUrl) {
     return response.status(503).json({
-      error: "RoadAssist database is not connected yet.",
+      error: "DATABASE_URL is not configured in .env. Connect Neon PostgreSQL to display live pothole reports and markers.",
       code: "DB_NOT_CONFIGURED",
     });
   }
+  if (!/^postgres(?:ql)?:\/\//i.test(dbUrl)) {
+    return response.status(503).json({
+      error: "DATABASE_URL in .env must be a valid PostgreSQL connection string (postgresql://...).",
+      code: "DB_INVALID_URL",
+    });
+  }
 
-  const sql = neon(process.env.DATABASE_URL);
+  const sql = neon(dbUrl);
+
+  try {
+    await ensureIncidentsTable(sql);
+  } catch (err) {
+    console.error("RoadAssist database connection/init failed:", err?.message || err);
+    return response.status(503).json({
+      error: "Could not connect to Neon PostgreSQL. Check your DATABASE_URL in .env and network access.",
+      code: "DB_CONNECTION_FAILED",
+    });
+  }
 
   if (request.method === "GET") {
     try {
@@ -255,6 +305,37 @@ export default async function handler(request, response) {
       body = await parseJsonBody(request);
     } catch {
       return response.status(400).json({ error: "Invalid JSON request body." });
+    }
+
+    if (body?.action === "update_status") {
+      const id = typeof body.id === "string" ? body.id.trim() : "";
+      const nextStatus = typeof body.status === "string" ? body.status.trim() : "";
+      if (!id) {
+        return response.status(400).json({ error: "Incident ID is required." });
+      }
+      if (!ALLOWED_STATUSES.has(nextStatus)) {
+        return response.status(400).json({
+          error: "Status must be one of: Needs review, Verified, Resolved, Rejected.",
+        });
+      }
+      try {
+        const updated = await sql`
+          UPDATE incidents
+          SET status = ${nextStatus}
+          WHERE id = ${id}
+          RETURNING id, created_at, source, label, confidence, size_label, latitude, longitude,
+                    status, notes, is_sample,
+                    CASE WHEN evidence_data IS NULL THEN NULL ELSE encode(evidence_data, 'base64') END AS photo
+        `;
+        if (!updated.length) {
+          return response.status(404).json({ error: "Incident not found." });
+        }
+        response.setHeader("Cache-Control", "no-store");
+        return response.status(200).json({ incident: formatIncident(updated[0]) });
+      } catch (error) {
+        console.error("RoadAssist incident status update failed", error?.message || error);
+        return response.status(503).json({ error: "Could not update the pothole status right now." });
+      }
     }
 
     if (body?.action !== "auto_resolve" || body?.source !== "camera-clear") {

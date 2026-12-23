@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f5f7" />
+  <title>RoadAssist · Pothole Detection</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="page-content" class="page-content ra-fade" hidden>
+      <div id="det-banner" class="banner" role="status" hidden></div>
+
+      <section class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Upload Road Image or Video</h2>
+              <p class="card-sub">On-device YOLO11n + OpenCV.js pothole inference</p>
+            </div>
+          </div>
+
+          <div style="display:grid;gap:12px;">
+            <input id="media-input" class="input" type="file" accept="image/*,video/*" style="padding-top:9px;" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="sample-btn" class="btn" type="button">Load Sample Road Image</button>
+              <button id="run-btn" class="btn btn-primary" type="button" disabled>Run YOLO Detection</button>
+            </div>
+            <div id="det-status" class="card-sub">Select an image, video, or load a sample frame to start.</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Prediction Summary</h2>
+              <p class="card-sub">Detected bounding boxes, confidence, and quick report save</p>
+            </div>
+          </div>
+          <div id="det-summary" class="kpi-value" style="font-size:26px;">0 detections</div>
+          <div id="det-meta" class="card-sub" style="margin-bottom:14px;">Engine: YOLO11n · 320px</div>
+          <button id="save-det-btn" class="btn btn-dark" type="button" disabled>Save Detection to Reports</button>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Visual Detection Output</h2>
+            <p class="card-sub">Bounding boxes rendered directly over your uploaded media</p>
+          </div>
+        </div>
+        <div class="media-stage" id="media-stage">
+          <img id="preview-img" alt="Uploaded road preview" hidden />
+          <video id="preview-video" controls muted playsinline hidden></video>
+          <canvas id="det-canvas"></canvas>
+          <div id="stage-placeholder" class="empty-state" style="color:#94a3b8;">No media loaded yet</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Detected Objects</h2>
+            <p class="card-sub">Class label, confidence score, and estimated size</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Class</th>
+                <th>Confidence</th>
+                <th>Size Estimate</th>
+                <th>Bounding Box (px)</th>
+              </tr>
+            </thead>
+            <tbody id="det-table-body">
+              <tr><td colspan="5" class="empty-state">Run detection to view predictions.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/roadassist/assets/roadassist-camera.js?v=10"></script>
+  <script type="module">
+    import { initProtectedShell, esc } from "/roadassist/assets/shell.js";
+
+    const $ = (id) => document.getElementById(id);
+    await initProtectedShell({ activeRoute: "/detection", pageTitle: "Pothole Detection" });
+
+    let activeType = null; // "image" | "video"
+    let lastBoxes = [];
+    let videoRaf = null;
+
+    function drawBoxes(mediaEl, boxes) {
+      const canvas = $("det-canvas");
+      const rect = mediaEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const srcW = mediaEl.videoWidth || mediaEl.naturalWidth || rect.width;
+      const srcH = mediaEl.videoHeight || mediaEl.naturalHeight || rect.height;
+      const sx = rect.width / srcW;
+      const sy = rect.height / srcH;
+
+      const stageRect = $("media-stage").getBoundingClientRect();
+      const ox = rect.left - stageRect.left;
+      const oy = rect.top - stageRect.top;
+      canvas.width = stageRect.width;
+      canvas.height = stageRect.height;
+
+      for (const b of boxes) {
+        const x = ox + b.x * sx;
+        const y = oy + b.y * sy;
+        const w = b.w * sx;
+        const h = b.h * sy;
+        ctx.strokeStyle = b.label === "Manhole" ? "#f59e0b" : "#1835ff";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(x, y, w, h);
+
+        const text = `${b.label || "Pothole"} ${Math.round((b.confidence || 0) * 100)}%`;
+        ctx.font = "600 12px Inter, Arial, sans-serif";
+        const tw = ctx.measureText(text).width + 12;
+        ctx.fillStyle = b.label === "Manhole" ? "#f59e0b" : "#1835ff";
+        ctx.fillRect(x, Math.max(0, y - 22), tw, 20);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(text, x + 6, Math.max(14, y - 8));
+      }
+    }
+
+    function renderResults(boxes) {
+      lastBoxes = boxes;
+      $("det-summary").textContent = `${boxes.length} detection${boxes.length === 1 ? "" : "s"}`;
+      $("det-meta").textContent = `Mode: ${boxes.mode || "yolo"} · Inference: ${boxes.inferenceMs || 0} ms`;
+      $("save-det-btn").disabled = boxes.length === 0;
+
+      if (!boxes.length) {
+        $("det-table-body").innerHTML = `<tr><td colspan="5" class="empty-state">No potholes detected in this frame.</td></tr>`;
+        return;
+      }
+      $("det-table-body").innerHTML = boxes
+        .map((b, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td><strong>${esc(b.label || "Pothole")}</strong></td>
+            <td>${Math.round((b.confidence || 0) * 100)}%</td>
+            <td>${esc(b.size || "Medium")}</td>
+            <td style="font-family:monospace;">${Math.round(b.x)}, ${Math.round(b.y)}, ${Math.round(b.w)}×${Math.round(b.h)}</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    async function runImageDetection() {
+      const img = $("preview-img");
+      $("det-status").textContent = "Initializing YOLO11n model & scanning image…";
+      $("run-btn").disabled = true;
+      try {
+        const boxes = await window.RoadAssistVision.detect(img, (msg) => {
+          $("det-status").textContent = msg;
+        });
+        drawBoxes(img, boxes);
+        renderResults(boxes);
+        $("det-status").textContent = `Detection complete in ${boxes.inferenceMs} ms.`;
+      } catch (err) {
+        $("det-status").textContent = err.message || "Detection failed.";
+      } finally {
+        $("run-btn").disabled = false;
+      }
+    }
+
+    async function runVideoLoop() {
+      const vid = $("preview-video");
+      if (vid.paused || vid.ended || activeType !== "video") return;
+      try {
+        const boxes = await window.RoadAssistVision.detect(vid, null, { smooth: true });
+        drawBoxes(vid, boxes);
+        renderResults(boxes);
+      } catch {}
+      videoRaf = requestAnimationFrame(runVideoLoop);
+    }
+
+    $("media-input").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      cancelAnimationFrame(videoRaf);
+      window.RoadAssistVision.resetTracking?.();
+      const url = URL.createObjectURL(file);
+      $("stage-placeholder").hidden = true;
+
+      if (file.type.startsWith("video/")) {
+        activeType = "video";
+        $("preview-img").hidden = true;
+        const vid = $("preview-video");
+        vid.src = url;
+        vid.hidden = false;
+        vid.onplay = () => runVideoLoop();
+        $("run-btn").disabled = false;
+        $("det-status").textContent = "Video loaded. Press Play or Run YOLO Detection.";
+      } else {
+        activeType = "image";
+        $("preview-video").hidden = true;
+        const img = $("preview-img");
+        img.onload = () => runImageDetection();
+        img.src = url;
+        img.hidden = false;
+        $("run-btn").disabled = false;
+      }
+    });
+
+    $("sample-btn").addEventListener("click", () => {
+      cancelAnimationFrame(videoRaf);
+      activeType = "image";
+      $("preview-video").hidden = true;
+      $("stage-placeholder").hidden = true;
+      const img = $("preview-img");
+      img.onload = () => runImageDetection();
+      img.src = "/roadassist/assets/samples/pothole-01.jpg";
+      img.hidden = false;
+      $("run-btn").disabled = false;
+    });
+
+    $("run-btn").addEventListener("click", () => {
+      if (activeType === "image") runImageDetection();
+      else if (activeType === "video") {
+        $("preview-video").play();
+        runVideoLoop();
+      }
+    });
+
+    $("save-det-btn").addEventListener("click", async () => {
+      const top = lastBoxes[0];
+      if (!top) return;
+      const banner = $("det-banner");
+      banner.hidden = true;
+      $("save-det-btn").disabled = true;
+      $("save-det-btn").textContent = "Saving…";
+
+      let lat = 28.6139, lon = 77.2090;
+      try {
+        const pos = await new Promise((res, rej) =>
+          navigator.geolocation
+            ? navigator.geolocation.getCurrentPosition(res, rej, { timeout: 3000 })
+            : rej()
+        );
+        lat = pos.coords.latitude;
+        lon = pos.coords.longitude;
+      } catch {}
+
+      try {
+        const res = await fetch("/api/incidents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            confirmed: true,
+            label: top.label || "Pothole",
+            confidence: Number(top.confidence) || 0.85,
+            size_label: top.size || "Medium",
+            source: "camera-confirmed",
+            latitude: lat,
+            longitude: lon,
+            notes: `Uploaded media scan (${lastBoxes.length} detection(s)) · Dist ${top.distanceM ?? "—"}m · H ${top.heightCm ?? "—"}cm · W ${top.widthCm ?? "—"}cm · Depth ~${top.depthCm ?? "—"}cm`,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Unable to save report.");
+        banner.textContent = `Saved report ${data.incident.id} to RoadAssist database.`;
+        banner.className = "banner is-success";
+        banner.hidden = false;
+      } catch (err) {
+        banner.textContent = err.message;
+        banner.className = "banner is-error";
+        banner.hidden = false;
+      } finally {
+        $("save-det-btn").disabled = false;
+        $("save-det-btn").textContent = "Save Detection to Reports";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f5f7" />
+  <title>RoadAssist · Live Camera &amp; Auto Pothole</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+  <style>
+    .auto-toggle-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .auto-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .auto-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .auto-toggle-left input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--blue);
+      flex-shrink: 0;
+    }
+    .auto-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: rgba(24, 53, 255, 0.1);
+      color: var(--blue);
+    }
+    .auto-badge.is-clean {
+      background: rgba(15, 157, 88, 0.12);
+      color: #047857;
+    }
+    .cam-telem-bar {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #0e1116;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .auto-log {
+      display: grid;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .auto-log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-page);
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="page-content" class="page-content ra-fade" hidden>
+      <div id="cam-banner" class="banner" role="status" hidden></div>
+
+      <section class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Camera &amp; Auto Pothole</h2>
+              <p class="card-sub">On-device YOLO11n real-time scan with automatic GPS route sync</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <button id="cam-start-btn" class="btn btn-primary" type="button">Start Camera</button>
+            <button id="cam-stop-btn" class="btn" type="button" disabled>Stop Camera</button>
+            <button id="cam-sample-btn" class="btn" type="button">Test Sample</button>
+            <button id="cam-capture-btn" class="btn btn-dark" type="button" disabled>Capture &amp; Report</button>
+            <button id="cam-retry-btn" class="btn" type="button" hidden>Retry Detector</button>
+          </div>
+          <div id="cam-status" class="card-sub">Camera is off. Frames stay on this device unless saved to DB.</div>
+
+          <div class="auto-toggle-list">
+            <label class="auto-toggle-row">
+              <span class="auto-toggle-left">
+                <input id="cam-autosave-toggle" type="checkbox" checked />
+                <span><strong>Auto-save to route DB</strong><br /><span class="card-sub">Saves confirmed potholes (≥35%, 2+ frames, 20 m dedup)</span></span>
+              </span>
+              <span id="cam-autosave-count" class="auto-badge">0 saved</span>
+            </label>
+
+            <label class="auto-toggle-row">
+              <span class="auto-toggle-left">
+                <input id="cam-autoclean-toggle" type="checkbox" checked />
+                <span><strong>Auto-remove fixed</strong><br /><span class="card-sub">Clears repaired potholes after 8 clear frames within 25 m</span></span>
+              </span>
+              <span id="cam-autoclean-count" class="auto-badge is-clean">0 cleared</span>
+            </label>
+          </div>
+        </article>
+
+        <article class="card" style="display:grid;align-content:start;gap:14px;">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <h2>Live Telemetry &amp; GPS</h2>
+              <p class="card-sub">Inference speed, active detections, and GPS lock for auto-save</p>
+            </div>
+            <span id="cam-db-badge" class="badge verified">Syncing DB…</span>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div style="padding:12px;border-radius:12px;background:var(--bg-page);">
+              <div class="card-sub">Potholes</div>
+              <strong id="cam-count" style="font-size:24px;">0</strong>
+            </div>
+            <div style="padding:12px;border-radius:12px;background:var(--bg-page);">
+              <div class="card-sub">Inference</div>
+              <strong id="cam-ms" style="font-size:24px;">— ms</strong>
+            </div>
+            <div style="padding:12px;border-radius:12px;background:var(--bg-page);">
+              <div class="card-sub">GPS Status</div>
+              <strong id="cam-gps-status" style="font-size:14px;">Waiting…</strong>
+            </div>
+            <div style="padding:12px;border-radius:12px;background:var(--bg-page);">
+              <div class="card-sub">Active DB Potholes</div>
+              <strong id="cam-db-count" style="font-size:24px;">—</strong>
+            </div>
+          </div>
+          <div id="cam-note" class="card-sub">Auto-save ON: detected potholes match GPS and save to DB. Auto-remove ON: repaired potholes clear on revisit.</div>
+        </article>
+      </section>
+
+      <section class="card" style="display:grid;gap:12px;">
+        <div class="media-stage" id="cam-stage">
+          <video id="cam-video" autoplay muted playsinline hidden></video>
+          <img id="cam-sample-img" alt="Road pothole sample preview" hidden />
+          <canvas id="cam-canvas"></canvas>
+          <div id="cam-placeholder" class="empty-state" style="color:#94a3b8;">Click "Start Camera" or "Test Sample" to begin pothole detection</div>
+        </div>
+        <div id="cam-telemetry" class="cam-telem-bar" hidden></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Auto Pothole Activity Log</h2>
+            <p class="card-sub">Potholes automatically saved or cleared during this session</p>
+          </div>
+          <a class="btn" href="/map">View on Live Map ↗</a>
+        </div>
+        <div id="auto-log" class="auto-log">
+          <div class="empty-state" style="padding:16px;">No auto-save or auto-remove events yet.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/roadassist/assets/roadassist-camera.js?v=10"></script>
+  <script type="module">
+    import { initProtectedShell, fetchIncidents, getPrefs, savePrefs, esc } from "/roadassist/assets/shell.js";
+
+    const $ = (id) => document.getElementById(id);
+    await initProtectedShell({ activeRoute: "/camera", pageTitle: "Live Camera" });
+
+    const prefs = getPrefs();
+    let autoSaveEnabled = prefs.autoSave !== false;
+    let autoCleanEnabled = prefs.autoClean !== false;
+    $("cam-autosave-toggle").checked = autoSaveEnabled;
+    $("cam-autoclean-toggle").checked = autoCleanEnabled;
+
+    // Runtime state (mirrors thekunalsahu/Roadassistt auto pothole pipeline)
+    let stream = null;
+    let timer = null;
+    let sessionId = 0;
+    let busy = false;
+    let lastBoxes = [];
+    let lastCameraVoiceAt = 0;
+
+    let gps = null;
+    let gpsAccuracy = null;
+    let gpsHeading = null;
+    let gpsWatchId = null;
+
+    let allIncidents = [];
+    let autoSaveInFlight = false;
+    let lastAutoSaveAt = 0;
+    let autoSavedCount = 0;
+    let autoResolveInFlight = false;
+    let autoRemovedCount = 0;
+    const autoSavedCoords = [];
+    const autoSavedAtById = new Map();
+    const clearPassFrames = new Map();
+    const activityLog = [];
+
+    const videoEl = $("cam-video");
+    const sampleImg = $("cam-sample-img");
+    const canvasEl = $("cam-canvas");
+
+    // --- Geo & utility helpers ---
+    function distance(a, b) {
+      const r = 6371000;
+      const p = Math.PI / 180;
+      const dl = (b.lat - a.lat) * p;
+      const dn = (b.lon - a.lon) * p;
+      const x =
+        Math.sin(dl / 2) ** 2 +
+        Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin(dn / 2) ** 2;
+      return 2 * r * Math.asin(Math.sqrt(Math.min(1, x)));
+    }
+
+    function destinationPoint(lat, lon, bearingDeg, distanceMeters) {
+      const R = 6371000;
+      const d = Math.max(0, Number(distanceMeters) || 0) / R;
+      const br = (Number(bearingDeg) * Math.PI) / 180;
+      const lat1 = (lat * Math.PI) / 180;
+      const lon1 = (lon * Math.PI) / 180;
+      const sinLat2 = Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(br);
+      const lat2 = Math.asin(Math.max(-1, Math.min(1, sinLat2)));
+      const lon2 =
+        lon1 +
+        Math.atan2(
+          Math.sin(br) * Math.sin(d) * Math.cos(lat1),
+          Math.cos(d) - Math.sin(lat1) * Math.sin(lat2)
+        );
+      return { lat: (lat2 * 180) / Math.PI, lon: (lon2 * 180) / Math.PI };
+    }
+
+    function compressCanvasToDataUrl(source, maxWidth = 640, quality = 0.72) {
+      const srcW = source.videoWidth || source.naturalWidth || source.width;
+      const srcH = source.videoHeight || source.naturalHeight || source.height;
+      if (!srcW || !srcH) return null;
+      const scale = Math.min(1, maxWidth / srcW);
+      const w = Math.max(1, Math.round(srcW * scale));
+      const h = Math.max(1, Math.round(srcH * scale));
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(source, 0, 0, w, h);
+      let dataUrl = c.toDataURL("image/jpeg", quality);
+      if (dataUrl.length > 640000) dataUrl = c.toDataURL("image/jpeg", 0.56);
+      if (dataUrl.length > 640000) dataUrl = c.toDataURL("image/jpeg", 0.38);
+      return dataUrl;
+    }
+
+    function isRejectedOrResolved(status) {
+      const s = String(status || "").toLowerCase();
+      return s === "resolved" || s === "rejected";
+    }
+
+    function speak(text) {
+      if (!getPrefs().voiceEnabled || !("speechSynthesis" in window)) return false;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-IN";
+        window.speechSynthesis.speak(u);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function showBanner(msg, kind = "") {
+      const el = $("cam-banner");
+      el.textContent = msg;
+      el.className = kind ? `banner ${kind}` : "banner";
+      el.hidden = false;
+    }
+
+    function pushLog(kind, text, lat = null, lon = null) {
+      activityLog.unshift({
+        time: new Date().toLocaleTimeString(),
+        kind,
+        text,
+        lat,
+        lon,
+      });
+      const wrap = $("auto-log");
+      wrap.innerHTML = activityLog
+        .slice(0, 20)
+        .map((e) => {
+          const badge =
+            e.kind === "cleared"
+              ? `<span class="badge resolved">AUTO-CLEARED</span>`
+              : `<span class="badge verified">AUTO-SAVED</span>`;
+          const mapLink =
+            e.lat != null && e.lon != null
+              ? `<a href="/map?lat=${encodeURIComponent(e.lat)}&lon=${encodeURIComponent(e.lon)}" style="color:var(--blue);font-weight:600;white-space:nowrap;">Map ↗</a>`
+              : "";
+          return `<div class="auto-log-item"><span>${badge} <strong>${esc(e.text)}</strong> <span class="card-sub">· ${esc(e.time)}</span></span>${mapLink}</div>`;
+        })
+        .join("");
+    }
+
+    function updateDbBadges() {
+      const active = allIncidents.filter((h) => !isRejectedOrResolved(h.status)).length;
+      $("cam-db-count").textContent = String(active);
+      $("cam-db-badge").textContent = `Neon DB · ${active} active`;
+      $("cam-db-badge").className = "badge resolved";
+    }
+
+    async function loadActiveIncidents() {
+      try {
+        allIncidents = await fetchIncidents();
+        updateDbBadges();
+      } catch (err) {
+        $("cam-db-count").textContent = "0";
+        $("cam-db-badge").textContent = err.code === "DB_NOT_CONFIGURED" ? "DB Not Configured" : "DB Offline";
+        $("cam-db-badge").className = "badge pending";
+      }
+    }
+
+    function startGpsWatch() {
+      if (!navigator.geolocation) {
+        $("cam-gps-status").textContent = "Unavailable";
+        return;
+      }
+      if (gpsWatchId !== null) return;
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          gps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          gpsAccuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null;
+          if (Number.isFinite(pos.coords.heading)) gpsHeading = pos.coords.heading;
+          const accTxt = gpsAccuracy ? ` ±${Math.round(gpsAccuracy)}m` : "";
+          $("cam-gps-status").textContent = `${gps.lat.toFixed(4)}, ${gps.lon.toFixed(4)}${accTxt}`;
+        },
+        () => {
+          $("cam-gps-status").textContent = "Permission denied";
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+      );
+    }
+
+    function stopGpsWatch() {
+      if (gpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+    }
+
+    // --- Detection Overlay (with corner brackets & distance telemetry) ---
+    function drawCornerBrackets(ctx, x, y, w, h, len) {
+      const L = Math.max(8, Math.min(len, w * 0.3, h * 0.3));
+      ctx.beginPath();
+      ctx.moveTo(x, y + L); ctx.lineTo(x, y); ctx.lineTo(x + L, y);
+      ctx.moveTo(x + w - L, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + L);
+      ctx.moveTo(x + w, y + h - L); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - L, y + h);
+      ctx.moveTo(x + L, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - L);
+      ctx.stroke();
+    }
+
+    function paintCameraBoxes(mediaEl, boxes) {
+      const stageRect = $("cam-stage").getBoundingClientRect();
+      const mediaRect = mediaEl.getBoundingClientRect();
+      if (!mediaRect.width || !mediaRect.height) return;
+      canvasEl.width = stageRect.width;
+      canvasEl.height = stageRect.height;
+      const ctx = canvasEl.getContext("2d");
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+      const srcW = mediaEl.videoWidth || mediaEl.naturalWidth || mediaRect.width;
+      const srcH = mediaEl.videoHeight || mediaEl.naturalHeight || mediaRect.height;
+      const sx = mediaRect.width / srcW;
+      const sy = mediaRect.height / srcH;
+      const ox = mediaRect.left - stageRect.left;
+      const oy = mediaRect.top - stageRect.top;
+
+      ctx.font = "700 13px Inter, system-ui, sans-serif";
+      for (const b of boxes) {
+        const isManhole = b.classId === 1;
+        const stroke = isManhole ? "#f59e0b" : "#22c55e";
+        const fillTint = isManhole ? "rgba(245, 158, 11, 0.14)" : "rgba(34, 197, 94, 0.14)";
+        const badgeBg = isManhole ? "rgba(217, 119, 6, 0.95)" : "rgba(22, 163, 74, 0.95)";
+        const textColor = isManhole ? "#1f1300" : "#04220f";
+
+        const x = ox + b.x * sx;
+        const y = oy + b.y * sy;
+        const w = b.w * sx;
+        const h = b.h * sy;
+
+        ctx.fillStyle = fillTint;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+        ctx.lineWidth = 3.5;
+        drawCornerBrackets(ctx, x, y, w, h, Math.min(w, h) * 0.25);
+
+        const line = `${b.label || "Pothole"} ${Math.round(b.confidence * 100)}% · ${b.distanceM} m`;
+        const tw = ctx.measureText(line).width + 14;
+        const top = y >= 26 ? y - 24 : y + 4;
+        ctx.fillStyle = badgeBg;
+        ctx.fillRect(x, top, tw, 22);
+        ctx.fillStyle = textColor;
+        ctx.fillText(line, x + 7, top + 15);
+      }
+
+      const telem = $("cam-telemetry");
+      if (boxes.length) {
+        const potholes = boxes.filter((b) => b.classId !== 1);
+        const pool = potholes.length ? potholes : boxes;
+        const nearest = pool.reduce((a, b) => (a.distanceM < b.distanceM ? a : b));
+        telem.textContent = `${nearest.label || "Pothole"}: ${nearest.distanceM} m ahead · H ${nearest.heightCm} cm · W ${nearest.widthCm} cm · Depth ~${nearest.depthCm} cm`;
+        telem.hidden = false;
+      } else {
+        telem.hidden = true;
+      }
+    }
+
+    function clearOverlay() {
+      lastBoxes = [];
+      window.RoadAssistVision?.resetTracking?.();
+      canvasEl.getContext("2d")?.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      $("cam-telemetry").hidden = true;
+      $("cam-count").textContent = "0";
+      $("cam-capture-btn").disabled = true;
+    }
+
+    // --- Auto-Save & Auto-Resolve (from thekunalsahu/Roadassistt) ---
+    function resolveCameraPotholeCoords(det) {
+      if (!gps) return null;
+      const distAhead = Math.min(25, Math.max(0, Number(det?.distanceM) || 0));
+      if (Number.isFinite(gpsHeading) && distAhead > 0) {
+        return destinationPoint(gps.lat, gps.lon, gpsHeading, distAhead);
+      }
+      return { lat: gps.lat, lon: gps.lon };
+    }
+
+    function isDuplicateNearbyPothole(coord, minMeters = 20) {
+      for (const h of allIncidents) {
+        if (isRejectedOrResolved(h.status)) continue;
+        if (distance(coord, { lat: Number(h.latitude), lon: Number(h.longitude) }) < minMeters) {
+          return true;
+        }
+      }
+      for (const saved of autoSavedCoords) {
+        if (distance(coord, saved) < minMeters) return true;
+      }
+      return false;
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    async function maybeAutoSaveCameraPothole(potholes, mySession) {
+      if (!autoSaveEnabled || autoSaveInFlight || !stream) return;
+      if (Date.now() - lastAutoSaveAt < 8000) return;
+
+      const top = potholes
+        .filter((b) => b.classId !== 1 && b.confidence >= 0.35 && (b.hits || 1) >= 2)
+        .sort((a, b) => b.confidence - a.confidence)[0];
+      if (!top) return;
+
+      if (!gps) {
+        $("cam-note").textContent = "Pothole seen — allow GPS permission to auto-save it to DB.";
+        return;
+      }
+
+      const loc = resolveCameraPotholeCoords(top);
+      if (!loc || isDuplicateNearbyPothole(loc, 20)) return;
+
+      const snapshot = videoEl.readyState >= 2 ? compressCanvasToDataUrl(videoEl, 640, 0.72) : null;
+      const notes = [
+        "Auto-captured by Live Camera",
+        `YOLO ${Math.round(top.confidence * 100)}%`,
+        `Dist ${top.distanceM}m · H ${top.heightCm}cm · W ${top.widthCm}cm · Depth ~${top.depthCm}cm`,
+      ].join(" · ");
+
+      autoSaveInFlight = true;
+      lastAutoSaveAt = Date.now();
+      try {
+        const res = await fetchWithTimeout(
+          "/api/incidents",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({
+              confirmed: true,
+              latitude: Number(loc.lat.toFixed(6)),
+              longitude: Number(loc.lon.toFixed(6)),
+              label: "Pothole",
+              size_label: top.size || "Medium",
+              source: "camera-confirmed",
+              confidence: Number(Math.min(1, Math.max(0, top.confidence)).toFixed(3)),
+              location_accuracy:
+                Number.isFinite(gpsAccuracy) && gpsAccuracy > 0 ? Math.round(gpsAccuracy) : null,
+              notes,
+              photo: snapshot,
+            }),
+          },
+          15000
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.incident) throw new Error(data.error || "Auto-save failed");
+        if (mySession !== sessionId) return;
+
+        const saved = data.incident;
+        autoSavedCoords.push({ lat: Number(saved.latitude), lon: Number(saved.longitude) });
+        autoSavedAtById.set(String(saved.id), Date.now());
+        autoSavedCount++;
+        allIncidents.unshift(saved);
+
+        $("cam-autosave-count").textContent = `${autoSavedCount} saved`;
+        updateDbBadges();
+        const msg = `Auto-saved at ${Number(saved.latitude).toFixed(5)}, ${Number(saved.longitude).toFixed(5)} (${Math.round(top.confidence * 100)}%)`;
+        $("cam-note").textContent = msg;
+        pushLog("saved", msg, Number(saved.latitude), Number(saved.longitude));
+        showBanner(`Auto-saved pothole to database (${autoSavedCount} this session).`, "is-success");
+      } catch (err) {
+        if (mySession === sessionId) {
+          $("cam-note").textContent = `Auto-save pending: ${err.message}`;
+        }
+      } finally {
+        autoSaveInFlight = false;
+      }
+    }
+
+    async function maybeAutoResolveClearedPotholes(potholes, mySession) {
+      if (!autoCleanEnabled || autoResolveInFlight || !stream || !gps) return;
+      if (Number.isFinite(gpsAccuracy) && gpsAccuracy > 40) return;
+
+      if (potholes.length > 0) {
+        for (const h of allIncidents) {
+          if (clearPassFrames.has(String(h.id))) {
+            clearPassFrames.set(String(h.id), 0);
+          }
+        }
+        return;
+      }
+
+      const now = Date.now();
+      for (const h of allIncidents) {
+        if (!h || h.is_sample || isRejectedOrResolved(h.status)) continue;
+        const id = String(h.id);
+        const savedAt = autoSavedAtById.get(id) || 0;
+        if (now - savedAt < 45000) continue;
+
+        const gap = distance(gps, { lat: Number(h.latitude), lon: Number(h.longitude) });
+        if (gap > 25) {
+          if (clearPassFrames.has(id)) clearPassFrames.delete(id);
+          continue;
+        }
+
+        const nextCount = (clearPassFrames.get(id) || 0) + 1;
+        clearPassFrames.set(id, nextCount);
+        if (nextCount < 8) continue;
+
+        autoResolveInFlight = true;
+        try {
+          const res = await fetchWithTimeout(
+            "/api/incidents",
+            {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              credentials: "same-origin",
+              body: JSON.stringify({
+                id,
+                action: "auto_resolve",
+                source: "camera-clear",
+                clear_frames: nextCount,
+                latitude: gps.lat,
+                longitude: gps.lon,
+                gps_accuracy:
+                  Number.isFinite(gpsAccuracy) && gpsAccuracy > 0 ? Math.round(gpsAccuracy) : null,
+              }),
+            },
+            12000
+          );
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Auto-remove failed");
+          if (mySession !== sessionId) return;
+
+          clearPassFrames.delete(id);
+          autoRemovedCount++;
+          allIncidents = allIncidents.filter((x) => String(x.id) !== id);
+          $("cam-autoclean-count").textContent = `${autoRemovedCount} cleared`;
+          updateDbBadges();
+          const msg = `Cleared repaired pothole ${id}`;
+          $("cam-note").textContent = "Repaired pothole verified clear — removed from active route DB.";
+          pushLog("cleared", msg, Number(h.latitude), Number(h.longitude));
+          showBanner("Previous pothole looks repaired — cleared from active database.", "is-success");
+          speak("Previous pothole looks repaired and has been cleared from the map.");
+          break;
+        } catch (err) {
+          console.warn("Auto-resolve deferred:", err?.message || err);
+          clearPassFrames.set(id, 4);
+        } finally {
+          autoResolveInFlight = false;
+        }
+      }
+    }
+
+    // --- Scanning loops ---
+    function scheduleNextScan(mySession, delayMs = 30) {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (mySession !== sessionId || !stream) return;
+      timer = setTimeout(scanFrame, delayMs);
+    }
+
+    async function scanFrame() {
+      const mySession = sessionId;
+      if (!stream) return;
+      if (busy || videoEl.readyState < 2 || !videoEl.videoWidth) {
+        scheduleNextScan(mySession, 80);
+        return;
+      }
+      busy = true;
+      let nextDelay = 30;
+      try {
+        const boxes = await window.RoadAssistVision.detect(videoEl, undefined, { smooth: true });
+        if (mySession !== sessionId || !stream) return;
+        lastBoxes = boxes;
+        paintCameraBoxes(videoEl, boxes);
+
+        const ms = boxes.inferenceMs || 0;
+        const potholes = boxes.filter((b) => b.classId !== 1);
+        $("cam-count").textContent = String(potholes.length);
+        $("cam-ms").textContent = `${ms} ms`;
+        $("cam-capture-btn").disabled = boxes.length === 0;
+
+        if (potholes.length) {
+          $("cam-status").textContent = `${potholes.length} pothole${potholes.length === 1 ? "" : "s"} · ${ms} ms (${boxes.mode || "yolo"})`;
+          const strong = potholes.find((p) => p.confidence >= 0.4 && (p.hits || 1) >= 2 && p.distanceM <= 20);
+          if (strong && Date.now() - lastCameraVoiceAt > 8000) {
+            if (speak(`Pothole ahead on camera, about ${Math.round(strong.distanceM)} meters.`)) {
+              lastCameraVoiceAt = Date.now();
+            }
+          }
+          maybeAutoSaveCameraPothole(potholes, mySession);
+          maybeAutoResolveClearedPotholes(potholes, mySession);
+        } else if (boxes.length) {
+          $("cam-status").textContent = `${boxes.length} manhole${boxes.length === 1 ? "" : "s"} · ${ms} ms`;
+          maybeAutoResolveClearedPotholes([], mySession);
+        } else {
+          $("cam-status").textContent = `Scanning · ${ms} ms`;
+          maybeAutoResolveClearedPotholes([], mySession);
+        }
+        nextDelay = ms > 250 ? 60 : 25;
+      } catch (err) {
+        if (mySession !== sessionId || !stream) return;
+        $("cam-status").textContent = "Detection paused: " + err.message;
+        $("cam-retry-btn").hidden = false;
+        return;
+      } finally {
+        busy = false;
+      }
+      scheduleNextScan(mySession, nextDelay);
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        $("cam-status").textContent = "Camera API is unavailable in this browser.";
+        return;
+      }
+      stopCamera(false);
+      sessionId++;
+      const mySession = sessionId;
+      $("cam-retry-btn").hidden = true;
+      $("cam-status").textContent = "Requesting camera permission & loading YOLO11n…";
+      startGpsWatch();
+      try {
+        const nextStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        if (mySession !== sessionId) {
+          nextStream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        stream = nextStream;
+        sampleImg.hidden = true;
+        videoEl.srcObject = stream;
+        videoEl.hidden = false;
+        $("cam-placeholder").hidden = true;
+        await videoEl.play();
+        await window.RoadAssistVision.initialize((msg) => {
+          if (mySession === sessionId) $("cam-status").textContent = msg;
+        });
+        if (mySession !== sessionId) return;
+        $("cam-start-btn").disabled = true;
+        $("cam-stop-btn").disabled = false;
+        $("cam-status").textContent = "Live YOLO11n detection active.";
+        scheduleNextScan(mySession, 20);
+      } catch (err) {
+        $("cam-status").textContent = err.message || "Could not start camera.";
+        $("cam-retry-btn").hidden = false;
+      }
+    }
+
+    function stopCamera(resetNote = true) {
+      sessionId++;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      stream?.getTracks().forEach((t) => t.stop());
+      stream = null;
+      videoEl.srcObject = null;
+      videoEl.hidden = true;
+      sampleImg.hidden = true;
+      $("cam-placeholder").hidden = false;
+      $("cam-start-btn").disabled = false;
+      $("cam-stop-btn").disabled = true;
+      clearOverlay();
+      clearPassFrames.clear();
+      if (resetNote) $("cam-status").textContent = "Camera stopped.";
+    }
+
+    async function runSampleScan() {
+      stopCamera(false);
+      sessionId++;
+      const mySession = sessionId;
+      $("cam-placeholder").hidden = true;
+      sampleImg.hidden = false;
+      $("cam-status").textContent = "Loading sample pothole frame…";
+      sampleImg.onload = async () => {
+        if (mySession !== sessionId) return;
+        try {
+          const boxes = await window.RoadAssistVision.detect(sampleImg, (msg) => {
+            if (mySession === sessionId) $("cam-status").textContent = msg;
+          });
+          if (mySession !== sessionId) return;
+          lastBoxes = boxes;
+          paintCameraBoxes(sampleImg, boxes);
+          const potholes = boxes.filter((b) => b.classId !== 1);
+          $("cam-count").textContent = String(potholes.length);
+          $("cam-ms").textContent = `${boxes.inferenceMs || 0} ms`;
+          $("cam-capture-btn").disabled = boxes.length === 0;
+          $("cam-status").textContent = `Sample scan: ${potholes.length} pothole(s) · ${boxes.inferenceMs || 0} ms (${boxes.mode || "yolo"})`;
+        } catch (err) {
+          $("cam-status").textContent = "Sample detection error: " + err.message;
+        }
+      };
+      sampleImg.src = "/roadassist/assets/samples/pothole-01.jpg";
+    }
+
+    // --- Event bindings ---
+    $("cam-start-btn").addEventListener("click", startCamera);
+    $("cam-stop-btn").addEventListener("click", () => stopCamera(true));
+    $("cam-sample-btn").addEventListener("click", runSampleScan);
+    $("cam-retry-btn").addEventListener("click", startCamera);
+
+    $("cam-autosave-toggle").addEventListener("change", (e) => {
+      autoSaveEnabled = Boolean(e.target.checked);
+      savePrefs({ autoSave: autoSaveEnabled });
+      $("cam-note").textContent = autoSaveEnabled
+        ? "Auto-save ON: detected potholes match GPS and save to route DB."
+        : "Auto-save OFF: tap Capture & Report to save manually.";
+    });
+
+    $("cam-autoclean-toggle").addEventListener("change", (e) => {
+      autoCleanEnabled = Boolean(e.target.checked);
+      savePrefs({ autoClean: autoCleanEnabled });
+      if (!autoCleanEnabled) clearPassFrames.clear();
+      $("cam-note").textContent = autoCleanEnabled
+        ? "Auto-remove ON: repaired potholes clear automatically on revisit."
+        : "Auto-remove OFF: existing potholes stay active until manually updated.";
+    });
+
+    $("cam-capture-btn").addEventListener("click", async () => {
+      const top = lastBoxes.find((b) => b.classId !== 1) || lastBoxes[0];
+      if (!top) return;
+      const sourceEl = !videoEl.hidden && videoEl.readyState >= 2 ? videoEl : sampleImg;
+      const snapshot = compressCanvasToDataUrl(sourceEl, 640, 0.72);
+
+      let loc = resolveCameraPotholeCoords(top);
+      if (!loc) {
+        try {
+          const pos = await new Promise((res, rej) =>
+            navigator.geolocation
+              ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 4000 })
+              : rej(new Error("GPS unavailable"))
+          );
+          gps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          gpsAccuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null;
+          loc = resolveCameraPotholeCoords(top) || gps;
+        } catch {
+          showBanner("GPS permission is required to save a geolocated pothole report.", "is-error");
+          return;
+        }
+      }
+
+      try {
+        const res = await fetch("/api/incidents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            confirmed: true,
+            label: top.label || "Pothole",
+            confidence: Number(Math.min(1, Math.max(0, top.confidence || 0.85)).toFixed(3)),
+            size_label: top.size || "Medium",
+            source: "camera-confirmed",
+            latitude: Number(loc.lat.toFixed(6)),
+            longitude: Number(loc.lon.toFixed(6)),
+            location_accuracy:
+              Number.isFinite(gpsAccuracy) && gpsAccuracy > 0 ? Math.round(gpsAccuracy) : null,
+            notes: `Manual camera capture · YOLO ${Math.round((top.confidence || 0) * 100)}% · Dist ${top.distanceM ?? "—"}m · H ${top.heightCm ?? "—"}cm · W ${top.widthCm ?? "—"}cm · Depth ~${top.depthCm ?? "—"}cm`,
+            photo: snapshot,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Failed to save capture.");
+        allIncidents.unshift(data.incident);
+        autoSavedCoords.push({ lat: Number(data.incident.latitude), lon: Number(data.incident.longitude) });
+        autoSavedAtById.set(String(data.incident.id), Date.now());
+        updateDbBadges();
+        pushLog("saved", `Manual capture ${data.incident.id}`, Number(data.incident.latitude), Number(data.incident.longitude));
+        showBanner(`Saved live capture ${data.incident.id} to database.`, "is-success");
+      } catch (err) {
+        showBanner(err.message, "is-error");
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      stopCamera(false);
+      stopGpsWatch();
+    });
+
+    await loadActiveIncidents();
+  </script>
+</body>
+</html>

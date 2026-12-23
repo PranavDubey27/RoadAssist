@@ -307,14 +307,14 @@ function photoDataUrl(photo, incidentId = "") {
       )
     : null;
 
-  let currentBaseLayer = streetTiles;
-  streetTiles?.addTo(map);
+  let currentBaseLayer = satelliteTiles || streetTiles;
+  currentBaseLayer?.addTo(map);
 
   const routeLayer = map ? LRef.layerGroup().addTo(map) : null;
   const hazardLayer = map ? LRef.layerGroup().addTo(map) : null;
 
   let tileErrors = 0;
-  let mapStyle = "street";
+  let mapStyle = "satellite";
   let showAllPotholes = true;
   let gps = null;
   let gpsAccuracy = null;
@@ -334,12 +334,15 @@ function photoDataUrl(photo, incidentId = "") {
   let lastFetchedAt = 0;
   const markerById = new Map();
 
-  let alertFarMeters = 150;
+  let savedPrefs = {};
+  try { savedPrefs = JSON.parse(localStorage.getItem("roadassist_prefs_v1") || "{}"); } catch {}
+
+  let alertFarMeters = Number(savedPrefs.farAlertMeters) >= 50 ? Number(savedPrefs.farAlertMeters) : 150;
   let alertNearMeters = 50;
-  let enableNearAlert = true;
+  let enableNearAlert = savedPrefs.nearAlertEnabled !== false;
 
   let watchId = null;
-  let voice = true;
+  let voice = savedPrefs.voiceEnabled !== false;
   let active = false;
   let pendingAutoRoute = false;
   let pendingStartSpeech = false;
@@ -368,11 +371,11 @@ function photoDataUrl(photo, incidentId = "") {
   let cameraSessionId = 0;
   let lastDetections = [];
   let lastCameraVoiceAt = 0;
-  let autoSaveEnabled = true;
+  let autoSaveEnabled = savedPrefs.autoSave !== false;
   let autoSaveInFlight = false;
   let lastAutoSaveAt = 0;
   let autoSavedCount = 0;
-  let autoCleanEnabled = true;
+  let autoCleanEnabled = savedPrefs.autoClean !== false;
   let autoResolveInFlight = false;
   let autoRemovedCount = 0;
   const autoSavedCoords = [];
@@ -810,6 +813,7 @@ function photoDataUrl(photo, incidentId = "") {
 
   function renderDatabaseStateBanner(errorMsg = "") {
     const banner = $("db-state-banner");
+    if (!banner) return;
     if (dbState === "loading") {
       banner.className = "db-state-banner";
       banner.textContent = "Loading saved pothole reports from Neon database…";
@@ -833,6 +837,7 @@ function photoDataUrl(photo, incidentId = "") {
 
   function renderDatabaseGrid() {
     const grid = $("db-grid");
+    if (!grid) return;
     if (dbState === "loading" && !allIncidents.length) {
       grid.innerHTML = `<div class="empty" style="color:#cbd5e1;border-color:rgba(148,163,184,0.3)">Loading saved pothole reports…</div>`;
       return;
@@ -941,7 +946,7 @@ function photoDataUrl(photo, incidentId = "") {
 
       const activeCount = allIncidents.filter((h) => !isRejectedOrResolved(h.status)).length;
       setDbBadge(`Neon DB · ${activeCount}`, "live");
-      $("globe-pin-count").textContent = `${activeCount} active Neon incident(s)`;
+      if ($("globe-pin-count")) $("globe-pin-count").textContent = `${activeCount} active Neon incident(s)`;
       renderDatabaseStateBanner();
       drawHazards();
       renderDatabaseGrid();
@@ -1814,7 +1819,7 @@ function photoDataUrl(photo, incidentId = "") {
 
       const activeCount = allIncidents.filter((h) => !isRejectedOrResolved(h.status)).length;
       setDbBadge(`Neon DB · ${activeCount}`, "live");
-      $("globe-pin-count").textContent = `${activeCount} active Neon incident(s)`;
+      if ($("globe-pin-count")) $("globe-pin-count").textContent = `${activeCount} active Neon incident(s)`;
       const countBadge = $("camera-autosave-count");
       if (countBadge) countBadge.textContent = `${autoSavedCount} saved`;
       drawHazards();
@@ -1899,7 +1904,7 @@ function photoDataUrl(photo, incidentId = "") {
         }
         const activeCount = allIncidents.filter((x) => !isRejectedOrResolved(x.status)).length;
         setDbBadge(`Neon DB · ${activeCount}`, "live");
-        $("globe-pin-count").textContent = `${activeCount} active Neon incident(s)`;
+        if ($("globe-pin-count")) $("globe-pin-count").textContent = `${activeCount} active Neon incident(s)`;
         const cleanBadge = $("camera-autoclean-count");
         if (cleanBadge) cleanBadge.textContent = `${autoRemovedCount} cleared`;
         drawHazards();
@@ -2504,13 +2509,29 @@ function photoDataUrl(photo, incidentId = "") {
     $("twin-pip").hidden = !e.target.checked;
   };
 
-  $("alert-far-select").onchange = (e) => {
-    const val = Number(e.target.value);
-    if (Number.isFinite(val) && val >= 50) alertFarMeters = val;
-  };
-  $("alert-near-toggle").onchange = (e) => {
-    enableNearAlert = Boolean(e.target.checked);
-  };
+  if ($("alert-far-select")) {
+    $("alert-far-select").value = String(alertFarMeters);
+    $("alert-far-select").onchange = (e) => {
+      const val = Number(e.target.value);
+      if (Number.isFinite(val) && val >= 50) {
+        alertFarMeters = val;
+        try {
+          const cur = JSON.parse(localStorage.getItem("roadassist_prefs_v1") || "{}");
+          localStorage.setItem("roadassist_prefs_v1", JSON.stringify({ ...cur, farAlertMeters: val }));
+        } catch {}
+      }
+    };
+  }
+  if ($("alert-near-toggle")) {
+    $("alert-near-toggle").checked = enableNearAlert;
+    $("alert-near-toggle").onchange = (e) => {
+      enableNearAlert = Boolean(e.target.checked);
+      try {
+        const cur = JSON.parse(localStorage.getItem("roadassist_prefs_v1") || "{}");
+        localStorage.setItem("roadassist_prefs_v1", JSON.stringify({ ...cur, nearAlertEnabled: enableNearAlert }));
+      } catch {}
+    };
+  }
 
   $("fullscreen-btn").onclick = () => {
     const shell = $("gmaps-shell");
@@ -2538,54 +2559,81 @@ function photoDataUrl(photo, incidentId = "") {
   // Voice toggles
   function toggleVoiceSetting() {
     voice = !voice;
+    try {
+      const cur = JSON.parse(localStorage.getItem("roadassist_prefs_v1") || "{}");
+      localStorage.setItem("roadassist_prefs_v1", JSON.stringify({ ...cur, voiceEnabled: voice }));
+    } catch {}
     syncVoiceButtons();
     if (!voice) window.speechSynthesis?.cancel();
   }
   function syncVoiceButtons() {
-    $("voice-toggle").textContent = voice ? "Voice on" : "Voice off";
-    $("voice-toggle").setAttribute("aria-pressed", String(voice));
-    $("menu-voice-btn").textContent = voice ? "Voice alerts: On" : "Voice alerts: Off";
-    $("menu-voice-btn").setAttribute("aria-pressed", String(voice));
-    $("hud-voice-btn").innerHTML = voice
-      ? `${ICONS.voiceOn} <span>Voice</span>`
-      : `${ICONS.voiceOff} <span>Muted</span>`;
+    if ($("voice-toggle")) {
+      $("voice-toggle").textContent = voice ? "Voice on" : "Voice off";
+      $("voice-toggle").setAttribute("aria-pressed", String(voice));
+    }
+    if ($("menu-voice-btn")) {
+      $("menu-voice-btn").textContent = voice ? "Voice alerts: On" : "Voice alerts: Off";
+      $("menu-voice-btn").setAttribute("aria-pressed", String(voice));
+    }
+    if ($("hud-voice-btn")) {
+      $("hud-voice-btn").innerHTML = voice
+        ? `${ICONS.voiceOn} <span>Voice</span>`
+        : `${ICONS.voiceOff} <span>Muted</span>`;
+    }
   }
-  $("voice-toggle").onclick = toggleVoiceSetting;
-  $("menu-voice-btn").onclick = toggleVoiceSetting;
-  $("hud-voice-btn").onclick = toggleVoiceSetting;
+  syncVoiceButtons();
+  if ($("voice-toggle")) $("voice-toggle").onclick = toggleVoiceSetting;
+  if ($("menu-voice-btn")) $("menu-voice-btn").onclick = toggleVoiceSetting;
+  if ($("hud-voice-btn")) $("hud-voice-btn").onclick = toggleVoiceSetting;
 
   // Camera buttons
-  $("camera-autosave-toggle").onchange = (e) => {
-    autoSaveEnabled = Boolean(e.target.checked);
-    $("camera-note").textContent = autoSaveEnabled
-      ? "Auto-save ON: detected potholes match GPS and save to route DB."
-      : "Auto-save OFF: tap Capture & Report to save manually.";
-  };
-  $("camera-autoclean-toggle").onchange = (e) => {
-    autoCleanEnabled = Boolean(e.target.checked);
-    if (!autoCleanEnabled) clearPassFrames.clear();
-    $("camera-note").textContent = autoCleanEnabled
-      ? "Auto-remove ON: repaired potholes clear automatically on revisit."
-      : "Auto-remove OFF: existing potholes stay active until manually updated.";
-  };
-  $("camera-toggle").onclick = startCamera;
-  $("camera-close").onclick = () => stopCamera(false);
-  $("camera-sample-btn").onclick = runSampleScan;
-  $("camera-retry").onclick = () => {
+  if ($("camera-autosave-toggle")) {
+    $("camera-autosave-toggle").checked = autoSaveEnabled;
+    $("camera-autosave-toggle").onchange = (e) => {
+      autoSaveEnabled = Boolean(e.target.checked);
+      try {
+        const cur = JSON.parse(localStorage.getItem("roadassist_prefs_v1") || "{}");
+        localStorage.setItem("roadassist_prefs_v1", JSON.stringify({ ...cur, autoSave: autoSaveEnabled }));
+      } catch {}
+      $("camera-note").textContent = autoSaveEnabled
+        ? "Auto-save ON: detected potholes match GPS and save to route DB."
+        : "Auto-save OFF: tap Capture & Report to save manually.";
+    };
+  }
+  if ($("camera-autoclean-toggle")) {
+    $("camera-autoclean-toggle").checked = autoCleanEnabled;
+    $("camera-autoclean-toggle").onchange = (e) => {
+      autoCleanEnabled = Boolean(e.target.checked);
+      try {
+        const cur = JSON.parse(localStorage.getItem("roadassist_prefs_v1") || "{}");
+        localStorage.setItem("roadassist_prefs_v1", JSON.stringify({ ...cur, autoClean: autoCleanEnabled }));
+      } catch {}
+      if (!autoCleanEnabled) clearPassFrames.clear();
+      $("camera-note").textContent = autoCleanEnabled
+        ? "Auto-remove ON: repaired potholes clear automatically on revisit."
+        : "Auto-remove OFF: existing potholes stay active until manually updated.";
+    };
+  }
+  if ($("camera-toggle")) $("camera-toggle").onclick = startCamera;
+  if ($("camera-close")) $("camera-close").onclick = () => stopCamera(false);
+  if ($("camera-sample-btn")) $("camera-sample-btn").onclick = runSampleScan;
+  if ($("camera-retry")) $("camera-retry").onclick = () => {
     if (cameraStream) startDetection();
     else if (!$("camera-sample-img").hidden) runSampleScan();
     else startCamera();
   };
-  $("hero-camera-btn").onclick = () => {
-    $("navigator").scrollIntoView({ behavior: "smooth" });
-    if (!cameraStream) startCamera();
-  };
+  if ($("hero-camera-btn")) {
+    $("hero-camera-btn").onclick = () => {
+      $("navigator")?.scrollIntoView({ behavior: "smooth" });
+      if (!cameraStream) startCamera();
+    };
+  }
 
   // Report modal openers
-  $("nav-report-btn").onclick = () => openReportModal();
-  $("report-open-button").onclick = () => openReportModal();
-  $("db-report-btn").onclick = () => openReportModal();
-  $("db-refresh-btn").onclick = () => loadHazards(dbFilter === "all");
+  if ($("nav-report-btn")) $("nav-report-btn").onclick = () => openReportModal();
+  if ($("report-open-button")) $("report-open-button").onclick = () => openReportModal();
+  if ($("db-report-btn")) $("db-report-btn").onclick = () => openReportModal();
+  if ($("db-refresh-btn")) $("db-refresh-btn").onclick = () => loadHazards(dbFilter === "all");
 
   // DB filter chips
   document.querySelectorAll(".filter-chip[data-filter]").forEach((chip) => {
@@ -2602,16 +2650,18 @@ function photoDataUrl(photo, incidentId = "") {
   // Mobile nav menu toggle
   const menuBtn = $("nav-menu-btn");
   const navLinks = $("nav-links");
-  menuBtn.onclick = () => {
-    const open = navLinks.classList.toggle("open");
-    menuBtn.setAttribute("aria-expanded", String(open));
-  };
-  navLinks.querySelectorAll("a").forEach((a) => {
-    a.onclick = () => {
-      navLinks.classList.remove("open");
-      menuBtn.setAttribute("aria-expanded", "false");
+  if (menuBtn && navLinks) {
+    menuBtn.onclick = () => {
+      const open = navLinks.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", String(open));
     };
-  });
+    navLinks.querySelectorAll("a").forEach((a) => {
+      a.onclick = () => {
+        navLinks.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      };
+    });
+  }
 
   // Global dismiss handlers
   document.addEventListener("click", (e) => {

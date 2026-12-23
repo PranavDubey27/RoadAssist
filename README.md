@@ -1,39 +1,70 @@
 # RoadAssist
 
-RoadAssist is a mobile-friendly and desktop-compatible 3D road safety and navigation web app built for route planning, live driving guidance, on-device pothole detection, and verified pothole incident reporting.
+RoadAssist is an intelligent pothole detection and road safety platform combining on-device computer vision (YOLO11n ONNX + OpenCV.js), GPS route mapping (Leaflet + OSRM), live camera auto-reporting, voice hazard alerts, report analytics, and an admin contact inbox backed by Neon PostgreSQL.
 
 ## Features
 
-- **3D Interactive Design (Three.js)**: Live 3D connected vehicle & pothole scan hero, 3D wireframe telemetry wave, draggable 3D hazard radar sphere synced with live database coordinates, and a real-time 3D driving twin.
-- **Map, Search & Routing**: Leaflet + OpenStreetMap tiles, Nominatim place search, OSRM driving routes, and turn-by-turn steps.
-- **Live Voice Guidance & Hazard Alerts**: Opt-in GPS tracking with English (`en-IN`) turn cues, configurable ahead alerts (`150 m` default far cue + optional `50 m` follow-up cue along the active route), distinct wording for verified vs. pending/unverified reports, and hands-free guidance once navigation starts.
-- **On-Device Rear Camera Detection**: OpenCV.js + ONNX Runtime Web + YOLO11n (`pothole2v_320.onnx`) run locally in the browser. Camera frames are never uploaded automatically.
-- **Neon Postgres Incident Database (`GET`, `POST /api/incidents`)**: Read active reports (excluding `'resolved'` and `'rejected'` by default; `?include_resolved=true` to include them) and submit user-confirmed pothole reports (`status = 'Needs review'`, with GPS accuracy and optional compressed JPEG/PNG/WebP evidence photo up to 500 KB). No unauthenticated verification/resolve mutations are exposed on the API.
+- **Landing Page (`/`)**: Full-width black/white/yellow UI with a split chrome-**R** cinematic intro (`roadassist-intro.js`), live 3D Mercedes-Benz GLS 580 pothole avoidance scene (Three.js, `Showroom`/`Chase`/`Low` views, clearly labeled simulated telemetry).
+- **Dashboard (`/dashboard`)**: Real Neon PostgreSQL KPIs (`Total`, `Needs review`, `Verified`, `Resolved`), interactive Leaflet road network map, open reports, 7-day timeline, quick actions, and recent activity.
+- **Pothole Detection (`/detection`)**: Upload road images or videos, load a sample frame, run local YOLO11n inference, inspect bounding boxes/confidence/size, and save confirmed detections.
+- **Live Camera (`/camera`)**: Real-time camera stream with corner-bracket overlay, inference ms telemetry, GPS lock, **Auto-save** (`>=35%`, 2+ frames, 20 m dedup), **Auto-remove fixed** (8 clear frames within 25 m), activity log, and track cleanup on exit.
+- **Live Map (`/map`)**: Full Leaflet navigation workspace with `Satellite`/`Street`/`Night` layers, search, GPS locate, OSRM routes, 150 m route hazards, voice guidance, and inline Car Camera dock.
+- **3D Scanner (`/scanner`)**: Interactive 360° Three.js Mercedes-Benz GLS 580 & pothole inspection view.
+- **Detection Reports (`/reports`)**: Search, status filters, evidence photo viewer, full report modal (GPS accuracy + compressed photo ≤ 500 KB), and status updates (`Needs review`, `Verified`, `Resolved`, `Rejected`).
+- **Driver Alerts (`/alerts`)**: Toggle spoken warnings (`en-IN`), choose advance distance (`100 m`, `150 m`, `200 m`), and test voice/visual warnings.
+- **Analytics (`/analytics`)**: Real database totals, 7-day trend chart, severity distribution, average confidence, and resolution rate.
+- **Contact (`/contact`) & Admin Inbox (`/inbox`)**: Public contact form with honeypot spam protection and rate limiting; admin-only inbox checking DB `role = 'admin'` on every API request.
+- **Auth (`/login`)**: Email/password (`scrypt` + signed `HttpOnly` cookies) and Google OAuth 2.0 (`google-auth-library`).
 
-## Database Setup (Neon PostgreSQL)
+## Tech Stack
 
-1. Create a Neon PostgreSQL database and copy your connection string.
-2. Apply the schema migration in `db/schema.sql` against your Neon database (e.g. via the Neon SQL Editor or `psql "$DATABASE_URL" -f db/schema.sql`).
-3. Add `DATABASE_URL` to your local `.env` (never commit `.env`) or Vercel Project Environment Variables.
+- **Frontend**: HTML5, CSS3, JavaScript ES modules, Leaflet, Three.js, ONNX Runtime Web, OpenCV.js
+- **Backend**: Node.js (`server.mjs`), Vercel-compatible serverless handlers in `/api`
+- **Database**: Neon PostgreSQL (`@neondatabase/serverless`)
 
-## Deploy to Vercel
+## Environment Setup
 
-1. Link this folder to your Vercel project.
-2. Add `DATABASE_URL` as a Vercel environment variable.
-3. Deploy with `npx vercel --prod`.
+1. Copy `.env.example` to `.env` (never commit `.env`):
+   ```env
+   DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=require
+   AUTH_SECRET=replace-with-a-long-random-secret
+   GOOGLE_CLIENT_ID=
+   GOOGLE_CLIENT_SECRET=
+   GOOGLE_REDIRECT_URI=http://localhost:3003/auth/google/callback
+   PORT=3003
+   ```
+2. Apply `db/schema.sql` in Neon SQL Editor (handlers also run safe `CREATE TABLE IF NOT EXISTS` / `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` migrations without overwriting data).
 
-> Note: OpenStreetMap tiles, Nominatim, and OSRM are public services with usage limits; use contracted endpoints for high production traffic. Browser geolocation and camera require HTTPS (or `localhost`) and explicit user permission. The YOLO ONNX model (~10 MB) and ORT WASM files load on first camera use and require an internet connection.
+## Google OAuth Setup
 
-## Project Files
+1. In [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services** → **OAuth consent screen**, configure `RoadAssist` with scopes `openid`, `email`, `profile` and add test users if in Testing mode.
+2. Under **Credentials** → **Create Credentials** → **OAuth client ID** → **Web application**:
+   - **Authorized JavaScript origins**: `http://localhost:3003`
+   - **Authorized redirect URIs**: `http://localhost:3003/auth/google/callback`
+3. Paste the Client ID and Client Secret into `.env`. *(Email/password login continues to work even if Google OAuth credentials are empty.)*
 
-```text
-index.html                              App shell & reference-matched 3D showcase
-db/schema.sql                           Neon PostgreSQL incidents table & indexes
-api/incidents.js                        Vercel serverless GET/POST incident API
-roadassist/assets/app.css               Responsive mobile & desktop styles
-roadassist/assets/app.js                Navigation, camera capture, DB explorer & modals
-roadassist/assets/scenes3d.js           Three.js 3D models, radar globe & animations
-roadassist/assets/roadassist-camera.js  On-device OpenCV.js + ONNX Runtime YOLO pipeline
-roadassist/assets/vendor/               Vendored Leaflet, OpenCV.js, ONNX Runtime, Three.js
-vercel.json                             Vercel function configuration
+## Promoting an Account to Admin (Neon SQL Editor)
+
+New registrations always default to `role = 'operator'`. To grant a user access to `/inbox`, replace the email with your own registered account in Neon SQL Editor, run the query, and then **log out and log back in**:
+
+```sql
+UPDATE users
+SET role = 'admin', updated_at = NOW()
+WHERE LOWER(email) = LOWER('your-email@example.com')
+RETURNING email, role;
 ```
+
+## Run Locally on Windows
+
+```powershell
+npm install
+npm run dev
+```
+
+Open **http://localhost:3003**.
+
+## Deployment Notes
+
+- Deploy directly on Vercel (`vercel.json` configures API functions and clean multi-page rewrites).
+- Set `DATABASE_URL`, `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and production `GOOGLE_REDIRECT_URI` (`https://your-domain/auth/google/callback`) in Vercel Environment Variables.
+- Keep `.env`, `.env.*`, `node_modules/`, `.roadassist-local-users.json`, and `*.log` out of Git (configured in `.gitignore`).

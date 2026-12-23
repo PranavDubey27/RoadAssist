@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f5f7" />
+  <title>RoadAssist · Live Navigation &amp; Maps</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png" />
+  <link rel="stylesheet" href="/roadassist/assets/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/roadassist/assets/app.css?v=8" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+  <style>
+    /* Keep multi-page white/light-grey shell clean while preserving full dark/glass navigator workspace */
+    body { background: var(--bg-page); color: var(--text-ink); }
+    .map-page-content { padding: 16px 20px 28px; max-width: 1480px; width: 100%; margin: 0 auto; }
+    .map-page-content .navigator-section { padding: 0; background: transparent; }
+    .map-page-content .container { width: 100%; max-width: none; margin: 0; }
+    .map-page-content .gmaps-shell { height: min(760px, calc(100dvh - 116px)); min-height: 540px; border-radius: 22px; }
+    #report-modal { z-index: 1300; }
+    @media (max-width: 820px) {
+      .map-page-content { padding: 10px 10px 20px; }
+      .map-page-content .gmaps-shell { height: calc(100dvh - 96px); min-height: 480px; border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="page-content" class="map-page-content ra-fade" hidden>
+      <section id="navigator" class="navigator-section" aria-label="RoadAssist Live Maps Workspace">
+        <div class="container">
+          <div id="gmaps-shell" class="gmaps-shell">
+            <div id="map" class="map" aria-label="Interactive road map"></div>
+            <div class="map-hud-shade" aria-hidden="true"></div>
+
+            <!-- Top-Left Floating Search Bar + Directions/Place Drawer -->
+            <div class="gm-left-stack">
+              <div class="gm-search-bar">
+                <button id="drawer-toggle-btn" class="gm-icon-btn" type="button" aria-label="Toggle directions and place panel" aria-expanded="false">
+                  <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+                </button>
+                <label for="destination" class="sr-only">Search RoadAssist Maps</label>
+                <input id="destination" class="gm-search-input" type="search" placeholder="Search road or place..." autocomplete="off" />
+                <button id="search-clear" class="gm-icon-btn" type="button" aria-label="Clear search" hidden>
+                  <svg class="ui-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+                <button id="search" class="gm-icon-btn" type="button" aria-label="Search place">
+                  <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                </button>
+                <button id="directions-toggle-btn" class="gm-icon-btn directions-btn" type="button" aria-label="Open Directions planner" title="Directions">
+                  <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18v-5a3 3 0 0 1 3-3h7"/><polyline points="15 6 19 10 15 14"/></svg>
+                </button>
+              </div>
+
+              <div id="results" class="gm-autocomplete" role="listbox" aria-label="Place suggestions" hidden></div>
+
+              <!-- Collapsible Google Maps Drawer -->
+              <aside id="gm-drawer" class="gm-drawer" aria-label="Map details and directions" hidden>
+                <div class="gm-drawer-head">
+                  <div class="gm-mode-tabs" role="group" aria-label="Drawer mode">
+                    <button id="tab-place-btn" class="gm-mode-tab" type="button" aria-pressed="true">Place</button>
+                    <button id="tab-directions-btn" class="gm-mode-tab" type="button" aria-pressed="false">Directions</button>
+                  </div>
+                  <button id="drawer-close-btn" class="gm-icon-btn" type="button" aria-label="Close panel" style="width:44px;height:44px;">
+                    <svg class="ui-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+
+                <!-- Place Details View -->
+                <div id="drawer-place-view" class="gm-drawer-body">
+                  <div>
+                    <h2 id="destination-title" class="gm-place-title">Tap map or search</h2>
+                    <div id="place-coords" class="gm-place-meta">Pick a location to view coordinates or start directions.</div>
+                  </div>
+                  <div class="gm-place-actions">
+                    <button id="place-directions-btn" class="gm-btn-blue" type="button">
+                      <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18v-5a3 3 0 0 1 3-3h7"/><polyline points="15 6 19 10 15 14"/></svg>
+                      Directions
+                    </button>
+                    <button id="place-start-btn" class="gm-btn-soft" type="button" disabled>
+                      <svg class="ui-svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      Start drive
+                    </button>
+                    <button id="place-origin-btn" class="gm-btn-soft" type="button">Set as start</button>
+                    <button id="place-report-btn" class="gm-btn-soft" type="button">
+                      <svg class="ui-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                      Report pothole
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Directions & Route Alternatives View -->
+                <div id="drawer-directions-view" class="gm-drawer-body" hidden>
+                  <div class="gm-waypoints">
+                    <div class="gm-wp-icons" aria-hidden="true">
+                      <span class="gm-wp-dot-start"></span>
+                      <span class="gm-wp-line"></span>
+                      <span class="gm-wp-pin-end" style="color:#ea4335;">
+                        <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>
+                      </span>
+                    </div>
+                    <div class="gm-wp-inputs">
+                      <div class="gm-wp-input-wrap">
+                        <label for="origin-input" class="sr-only">Starting point</label>
+                        <input id="origin-input" class="gm-wp-input" type="text" placeholder="Your location (GPS) or start address..." autocomplete="off" />
+                        <div id="origin-results" class="gm-autocomplete" style="position:absolute;left:0;right:0;top:44px;z-index:20;" hidden></div>
+                      </div>
+                      <div class="gm-wp-input-wrap">
+                        <label for="dest-input" class="sr-only">Destination</label>
+                        <input id="dest-input" class="gm-wp-input" type="text" placeholder="Destination or tap map..." autocomplete="off" />
+                        <div id="dest-results" class="gm-autocomplete" style="position:absolute;left:0;right:0;top:44px;z-index:20;" hidden></div>
+                      </div>
+                    </div>
+                    <button id="swap-waypoints-btn" class="gm-swap-btn" type="button" title="Swap origin and destination" aria-label="Swap starting point and destination">
+                      <svg class="ui-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0-3 3m3-3 3 3"/><path d="M17 8v12m0 0 3-3m-3 3-3-3"/></svg>
+                    </button>
+                  </div>
+
+                  <div class="gm-wp-actions">
+                    <button id="use-gps-origin-btn" class="gm-btn-soft" type="button">
+                      <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
+                      GPS
+                    </button>
+                    <button id="route-button" class="gm-btn-blue" type="button">Get routes</button>
+                    <button id="start-button" class="gm-btn-blue" type="button" style="background:#0f9d58;" disabled>
+                      <svg class="ui-svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      Start
+                    </button>
+                  </div>
+
+                  <div id="route-meta" class="gm-place-meta">Choose start and destination to view routes and nearby potholes.</div>
+
+                  <div id="route-alternatives" class="gm-alt-list"></div>
+
+                  <div class="gm-subtabs" role="tablist">
+                    <button id="subtab-steps" class="gm-subtab" type="button" role="tab" aria-selected="true">Steps</button>
+                    <button id="subtab-hazards" class="gm-subtab" type="button" role="tab" aria-selected="false">Potholes (<span id="hazard-count">0</span>)</button>
+                  </div>
+
+                  <div id="steps" class="gm-steps-list">
+                    <div class="empty">Turn instructions appear after calculating a route.</div>
+                  </div>
+
+                  <div id="hazards" class="hazard-list" hidden>
+                    <div class="empty">Calculate a route to check potholes within 150 m.</div>
+                  </div>
+                </div>
+              </aside>
+            </div>
+
+            <!-- Top Floating Filter Chips -->
+            <div class="gm-chips-row" role="toolbar" aria-label="Quick map actions">
+              <button id="chip-potholes" class="gm-chip" type="button" aria-pressed="true">
+                <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Potholes (<span id="active-pothole-badge">0</span>)
+              </button>
+              <button id="camera-toggle" class="gm-chip camera-chip" type="button" aria-pressed="false">
+                <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Car Camera
+              </button>
+              <button id="locate-button" class="gm-chip" type="button">
+                <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
+                My Location
+              </button>
+              <button id="report-open-button" class="gm-chip" type="button">
+                <svg class="ui-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Report Pothole
+              </button>
+              <span id="db-badge" class="gm-chip db-chip">Syncing DB…</span>
+            </div>
+
+            <!-- Live Driving Top Green Banner -->
+            <div class="drive-banner" aria-live="polite">
+              <span id="banner-icon" class="banner-icon" aria-hidden="true">
+                <svg class="ui-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg>
+              </span>
+              <div class="banner-copy">
+                <small id="banner-next-hint">NEXT DIRECTION</small>
+                <strong id="banner-text">Continue on route</strong>
+              </div>
+              <span id="banner-distance" class="banner-distance"></span>
+            </div>
+
+            <!-- Live Driving Bottom ETA Bar -->
+            <div class="drive-eta-bar" aria-live="polite">
+              <div class="eta-stats">
+                <div id="eta-primary" class="eta-primary">-- min</div>
+                <div id="eta-sub" class="eta-sub">-- km · Guidance active</div>
+              </div>
+              <div class="eta-actions">
+                <button id="hud-voice-btn" class="gm-btn-soft" type="button">Voice on</button>
+                <button id="hud-recenter-btn" class="gm-btn-soft" type="button" aria-label="Recenter map">
+                  <svg class="ui-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
+                </button>
+                <button id="stop-button" class="eta-exit-btn" type="button">Exit</button>
+              </div>
+            </div>
+
+            <!-- Bottom-Left Live 3D Driving Twin PIP -->
+            <div id="twin-pip" class="twin-pip">
+              <canvas id="twin-3d" aria-label="Live 3D driving twin"></canvas>
+              <span class="twin-badge">LIVE 3D CAR</span>
+            </div>
+
+            <!-- Inline Car Camera Dock (with Auto-Save & Auto-Remove Fixed) -->
+            <section id="camera-dock" class="camera-dock" aria-label="Car Camera pothole scan" hidden>
+              <div class="camera-dock-head">
+                <span id="camera-status">Camera off</span>
+                <button id="camera-close" class="camera-close" type="button" aria-label="Stop camera">×</button>
+              </div>
+              <div class="camera-frame">
+                <video id="camera-video" autoplay muted playsinline></video>
+                <img id="camera-sample-img" alt="Road camera pothole preview" hidden />
+                <canvas id="camera-overlay" aria-hidden="true"></canvas>
+              </div>
+              <div id="camera-telemetry" class="camera-telemetry" hidden></div>
+              <label class="camera-autosave-row">
+                <span class="camera-autosave-label">
+                  <input id="camera-autosave-toggle" type="checkbox" checked />
+                  <span>Auto-save to route DB</span>
+                </span>
+                <span id="camera-autosave-count" class="camera-autosave-badge">0 saved</span>
+              </label>
+              <label class="camera-autosave-row">
+                <span class="camera-autosave-label">
+                  <input id="camera-autoclean-toggle" type="checkbox" checked />
+                  <span>Auto-remove fixed</span>
+                </span>
+                <span id="camera-autoclean-count" class="camera-autosave-badge is-clean">0 cleared</span>
+              </label>
+              <div id="camera-note" class="camera-note">
+                On-device YOLO11n detection. Frames stay on this device unless you save a report.
+              </div>
+              <div class="camera-dock-actions">
+                <button id="camera-sample-btn" class="camera-retry" type="button">Test Sample</button>
+                <button id="camera-capture" class="camera-capture-btn" type="button" hidden>Capture &amp; Report</button>
+                <button id="camera-retry" class="camera-retry" type="button" hidden>Retry detector</button>
+              </div>
+            </section>
+
+            <!-- Bottom-Right Control Cluster -->
+            <div class="gm-right-controls">
+              <div class="gm-layers-wrap">
+                <button id="layers-btn" class="gm-fab" type="button" aria-label="Map layers and 3D twin" aria-expanded="false" title="Layers">
+                  <svg class="ui-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                </button>
+                <div id="layers-popover" class="gm-layers-popover" hidden>
+                  <div style="font-size:12px;font-weight:800;">Map Style</div>
+                  <div class="gm-layer-grid">
+                    <button class="gm-layer-opt" type="button" data-map-style="satellite" aria-pressed="true">Satellite</button>
+                    <button class="gm-layer-opt" type="button" data-map-style="street" aria-pressed="false">Street</button>
+                    <button class="gm-layer-opt" type="button" data-map-style="dark" aria-pressed="false">Night</button>
+                  </div>
+                  <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;padding-top:4px;">
+                    <input id="toggle-twin-pip" type="checkbox" checked />
+                    <span>Show Live 3D Car</span>
+                  </label>
+                  <div style="border-top:1px solid #e2e8f0;padding-top:8px;display:grid;gap:6px;">
+                    <div style="font-size:12px;font-weight:800;">Voice Alert Thresholds</div>
+                    <label style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;gap:6px;">
+                      <span>Advance alert</span>
+                      <select id="alert-far-select" style="padding:3px 6px;border-radius:6px;border:1px solid #cbd5e1;font-size:11px;">
+                        <option value="100">100 m</option>
+                        <option value="150" selected>150 m</option>
+                        <option value="200">200 m</option>
+                        <option value="300">300 m</option>
+                      </select>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;cursor:pointer;">
+                      <input id="alert-near-toggle" type="checkbox" checked />
+                      <span>Close alert at 50 m</span>
+                    </label>
+                  </div>
+                  <div style="border-top:1px solid #e2e8f0;padding-top:8px;display:grid;gap:4px;font-size:11px;color:#475569;">
+                    <div style="font-weight:800;color:#0f172a;">Map Markers</div>
+                    <div><span class="legend-swatch verified"></span> Verified pothole</div>
+                    <div><span class="legend-swatch pending"></span> Pending / Unverified</div>
+                    <div><span class="legend-swatch onroute"></span> Within 150 m of route</div>
+                  </div>
+                </div>
+              </div>
+
+              <button id="fullscreen-btn" class="gm-fab" type="button" aria-label="Toggle fullscreen map" title="Fullscreen map">
+                <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              </button>
+              <button id="recenter-fab" class="gm-fab" type="button" aria-label="Center on my location" title="Your location">
+                <svg class="ui-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
+              </button>
+
+              <div class="gm-zoom-group" role="group" aria-label="Map zoom controls">
+                <button id="zoom-in-btn" type="button" aria-label="Zoom in">
+                  <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <button id="zoom-out-btn" type="button" aria-label="Zoom out">
+                  <svg class="ui-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Offline Tile Feedback -->
+            <div id="map-feedback" class="map-feedback" role="status" hidden>
+              Map tiles did not load. Check your internet connection, then retry.
+              <button id="map-retry" type="button">Retry map</button>
+            </div>
+
+            <!-- Floating Status Pill -->
+            <div id="status" class="gm-status-toast" role="status" aria-live="polite">
+              Search a place or tap anywhere on the map to plan a route.
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- User-Confirmed Pothole Report Modal (Full GitHub version with GPS accuracy + compressed photo) -->
+  <div id="report-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+      <div class="modal-head">
+        <h2 id="report-modal-title">Confirm &amp; Submit Pothole Report</h2>
+        <button id="report-close" class="camera-close" type="button" aria-label="Close report dialog">×</button>
+      </div>
+
+      <form id="report-form" class="form-grid" novalidate>
+        <div class="safety-notice">
+          <strong>Safety &amp; Verification Notice:</strong> Submit reports only as a passenger or while safely stopped. GPS records where you submitted this report; GPS alone does not verify a pothole exists. Saved reports start as <strong>Pending / Unverified</strong>.
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="report-use-gps" class="btn" type="button" style="flex:1">Get my GPS</button>
+          <button id="report-use-map" class="btn" type="button" style="flex:1">Use map center</button>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="report-lat">Latitude</label>
+            <input id="report-lat" name="latitude" type="number" step="0.000001" required placeholder="e.g. 28.6139" />
+          </div>
+          <div class="field">
+            <label for="report-lon">Longitude</label>
+            <input id="report-lon" name="longitude" type="number" step="0.000001" required placeholder="e.g. 77.2090" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="report-accuracy">GPS Location Accuracy</label>
+          <input id="report-accuracy" name="location_accuracy_display" type="text" value="Not captured via GPS yet" readonly />
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="report-label">Hazard Label</label>
+            <input id="report-label" name="label" type="text" maxlength="80" value="Pothole" required />
+          </div>
+          <div class="field">
+            <label for="report-size">Estimated Size</label>
+            <select id="report-size" name="size_label">
+              <option value="Small">Small</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Large">Large</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="report-source">Source</label>
+            <input id="report-source" name="source" type="text" value="user-report" readonly />
+          </div>
+          <div class="field">
+            <label for="report-confidence">Confidence (0–1)</label>
+            <input id="report-confidence" name="confidence" type="number" step="0.01" min="0" max="1" value="1.00" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="report-notes">Notes (optional, max 500 chars)</label>
+          <textarea id="report-notes" name="notes" maxlength="500" placeholder="Optional road landmark or lane"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="report-photo-file">Optional Photo (compressed to ≤ 500 KB)</label>
+          <input id="report-photo-file" type="file" accept="image/jpeg,image/png,image/webp" />
+        </div>
+
+        <div id="report-photo-preview" class="photo-preview-box" hidden>
+          <img id="report-photo-img" alt="Compressed pothole evidence preview" />
+          <button id="report-photo-clear" class="btn" type="button" style="min-height:36px;">Remove photo</button>
+        </div>
+
+        <label class="confirm-check">
+          <input id="report-confirm" type="checkbox" required />
+          <span>I confirm this pothole location and want to save this report to RoadAssist.</span>
+        </label>
+
+        <div id="report-error" class="camera-note error" role="alert" hidden></div>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button id="report-cancel" class="btn" type="button">Cancel</button>
+          <button id="report-submit" class="btn btn-primary" type="submit">Save Pothole Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/roadassist/assets/vendor/leaflet/leaflet.js"></script>
+  <script src="/roadassist/assets/roadassist-camera.js?v=10"></script>
+  <script type="module">
+    import { initProtectedShell } from "/roadassist/assets/shell.js";
+    await initProtectedShell({ activeRoute: "/map", pageTitle: "Live Navigation & Maps" });
+    await import("/roadassist/assets/app.js?v=11");
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>RoadAssist · Dashboard</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
+  <link rel="stylesheet" href="/roadassist/assets/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+  <style>
+    .dash-map-card { padding: 0; overflow: hidden; }
+    #dash-map { width: 100%; height: 390px; background: #e5e7eb; }
+    .ra-pin {
+      width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+      background: #0b0d10; color: #facc15; font-weight: 800; font-size: 12px;
+      border: 2px solid #facc15; box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    }
+    .ra-pin.verified { background: #10b981; color: #fff; border-color: #fff; }
+    .ra-pin.resolved { background: #2563eb; color: #fff; border-color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="page-content" class="page-content ra-fade" hidden>
+      <div id="dash-banner" class="banner" role="status" hidden></div>
+
+      <!-- KPI Overview Cards (Real Neon DB values) -->
+      <section class="kpi-grid" aria-label="Road network overview">
+        <article class="card card-hover">
+          <div class="kpi-label"><span>TOTAL REPORTS</span><span class="kpi-dot yellow"></span></div>
+          <div id="kpi-total" class="kpi-value">—</div>
+          <div class="kpi-foot">All saved reports in Neon DB</div>
+        </article>
+        <article class="card card-hover">
+          <div class="kpi-label"><span>NEEDS REVIEW</span><span class="kpi-dot amber"></span></div>
+          <div id="kpi-pending" class="kpi-value">—</div>
+          <div class="kpi-foot">Pending verification</div>
+        </article>
+        <article class="card card-hover">
+          <div class="kpi-label"><span>VERIFIED</span><span class="kpi-dot green"></span></div>
+          <div id="kpi-verified" class="kpi-value">—</div>
+          <div class="kpi-foot">Confirmed active hazards</div>
+        </article>
+        <article class="card card-hover">
+          <div class="kpi-label"><span>RESOLVED</span><span class="kpi-dot blue"></span></div>
+          <div id="kpi-resolved" class="kpi-value">—</div>
+          <div class="kpi-foot">Cleared or repaired</div>
+        </article>
+      </section>
+
+      <!-- Quick Actions -->
+      <section class="card">
+        <div class="card-head" style="margin-bottom:12px;">
+          <div>
+            <h2>Quick Actions</h2>
+            <p class="card-sub">Jump directly into RoadAssist operational workflows</p>
+          </div>
+          <button id="refresh-btn" class="btn" type="button">Refresh Data</button>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-yellow" href="/reports">Report Pothole</a>
+          <a class="btn btn-dark" href="/detection">Upload Image or Video</a>
+          <a class="btn" href="/camera">Start Live Camera</a>
+          <a class="btn" href="/map">Open Full Map</a>
+          <a class="btn" href="/reports">Manage Reports</a>
+        </div>
+      </section>
+
+      <!-- Interactive Map + Open Reports -->
+      <section class="grid-2" style="grid-template-columns:1.45fr 1fr;">
+        <article class="card dash-map-card">
+          <div class="card-head" style="padding:16px 20px;margin:0;border-bottom:1px solid var(--border);">
+            <div>
+              <h2>Road Network Map</h2>
+              <p id="map-summary" class="card-sub">Loading saved GPS markers…</p>
+            </div>
+            <a class="btn" href="/map" style="min-height:34px;padding:0 12px;">Full Navigator ↗</a>
+          </div>
+          <div id="dash-map" aria-label="Interactive road network map"></div>
+        </article>
+
+        <article class="card" style="display:grid;align-content:start;gap:12px;">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <h2>Open Reports</h2>
+              <p id="open-summary" class="card-sub">Active hazards requiring attention</p>
+            </div>
+          </div>
+          <div id="open-list" style="display:grid;gap:8px;max-height:320px;overflow-y:auto;">
+            <div class="empty-state">Loading open reports…</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Detection Timeline + Recent Activity -->
+      <section class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Detection Timeline (Last 7 Days)</h2>
+              <p class="card-sub">Real daily report counts from PostgreSQL</p>
+            </div>
+          </div>
+          <div id="activity-chart" style="min-height:190px;display:grid;align-items:center;">
+            <div class="empty-state">Loading timeline…</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Recent Activity</h2>
+              <p class="card-sub">Latest saved pothole reports</p>
+            </div>
+            <a class="btn" href="/reports" style="min-height:34px;padding:0 12px;">All Reports ↗</a>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Date</th>
+                  <th>Label</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recent-body">
+                <tr><td colspan="4" class="empty-state">Loading activity…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+  </div>
+
+  <script src="/roadassist/assets/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/roadassist/assets/dashboard.js"></script>
+</body>
+</html>

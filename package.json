@@ -2,7 +2,12 @@
   "name": "roadassist-navigation",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs"
+  },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.2"
+    "@neondatabase/serverless": "^1.0.2",
+    "google-auth-library": "^11.4.1"
   }
 }

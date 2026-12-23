@@ -4,6 +4,9 @@ node_modules/
 __pycache__/
 *.py[cod]
 .streamlit/secrets.toml
-.env*
+.env
+.env.*
 !.env.example
 data/
+.roadassist-local-users.json
+*.log

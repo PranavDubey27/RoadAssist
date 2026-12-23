@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>RoadAssist · FAQ</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+  <style>
+    details.faq-item {
+      border-bottom: 1px solid var(--border);
+      padding: 18px 0;
+    }
+    details.faq-item summary {
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    details.faq-item summary::after {
+      content: "+";
+      font-size: 20px;
+      font-weight: 600;
+    }
+    details.faq-item[open] summary::after { content: "−"; }
+    details.faq-item p {
+      margin: 10px 0 0;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="pub-header">
+    <nav class="pub-nav" aria-label="Site navigation">
+      <a class="pub-brand" href="/"><img src="/roadassist/assets/roadassist-logo.png?v=2" alt="RoadAssist" class="brand-logo-img" /></a>
+      <div class="pub-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/detection">Detection</a>
+        <a href="/map">Live Map</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+      </div>
+      <div class="pub-actions">
+        <a class="btn pub-btn-ghost" href="/login">Sign In</a>
+        <a class="btn btn-yellow" href="/dashboard">Get Started</a>
+      </div>
+    </nav>
+  </header>
+
+  <main style="width:100%;padding:56px 5% 72px;background:#ffffff;">
+    <div style="max-width:860px;">
+      <span class="kpi-label" style="justify-content:flex-start;gap:8px;"><span class="kpi-dot yellow"></span>FAQ</span>
+      <h1 style="margin:10px 0 28px;font-size:clamp(32px,4.5vw,48px);letter-spacing:-0.04em;">Frequently Asked Questions</h1>
+
+      <details class="faq-item" open>
+        <summary>Is live camera video uploaded to a server?</summary>
+        <p>No. YOLO11n and OpenCV.js run entirely inside your browser. Only a compressed snapshot is sent to Neon PostgreSQL when you confirm a report or enable Auto-save.</p>
+      </details>
+      <details class="faq-item">
+        <summary>How does Auto-save &amp; Auto-remove work?</summary>
+        <p>When live camera detects a pothole with ≥35% confidence across 2+ consecutive frames and GPS is enabled, it saves once per 20 m radius. On revisit, if 8 consecutive frames are clear within 25 m, the report is automatically marked Resolved.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Why is my Contact Inbox not visible in the sidebar?</summary>
+        <p>Contact Inbox (/inbox) is restricted to accounts with <code>role = 'admin'</code> in the Neon PostgreSQL <code>users</code> table. New accounts default to <code>operator</code>.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What if Google Sign-In is not configured locally?</summary>
+        <p>Email and password login works independently using scrypt hashing and signed HttpOnly cookies. To enable Google Sign-In, set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in <code>.env</code>.</p>
+      </details>
+    </div>
+  </main>
+
+  <footer class="pub-footer">
+    <span>RoadAssist · Road Intelligence &amp; Pothole Safety Platform</span>
+    <span style="display:flex;gap:18px;flex-wrap:wrap;"><a href="/about">About</a><a href="/contact">Contact</a><a href="/faq">FAQ</a><a href="/privacy">Privacy</a></span>
+  </footer>
+</body>
+</html>

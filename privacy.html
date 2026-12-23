@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>RoadAssist · Privacy Policy</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+</head>
+<body>
+  <header class="pub-header">
+    <nav class="pub-nav" aria-label="Site navigation">
+      <a class="pub-brand" href="/"><img src="/roadassist/assets/roadassist-logo.png?v=2" alt="RoadAssist" class="brand-logo-img" /></a>
+      <div class="pub-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/detection">Detection</a>
+        <a href="/map">Live Map</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+      </div>
+      <div class="pub-actions">
+        <a class="btn pub-btn-ghost" href="/login">Sign In</a>
+        <a class="btn btn-yellow" href="/dashboard">Get Started</a>
+      </div>
+    </nav>
+  </header>
+
+  <main style="width:100%;padding:56px 5% 72px;background:#ffffff;">
+    <article style="max-width:820px;display:grid;gap:18px;line-height:1.7;color:var(--text-muted);">
+      <span class="kpi-label" style="justify-content:flex-start;gap:8px;"><span class="kpi-dot yellow"></span>PRIVACY POLICY</span>
+      <h1 style="margin:0;color:var(--text-ink);font-size:clamp(32px,4.5vw,48px);letter-spacing:-0.04em;">Privacy &amp; Data Protection</h1>
+      <p><strong>Camera &amp; Video Processing:</strong> RoadAssist performs YOLO11n pothole detection locally in your browser. Raw video frames are never transmitted or stored automatically.</p>
+      <p><strong>Location Data (GPS):</strong> GPS coordinates are requested only when you use Live Map navigation, Live Camera auto-save, or manual pothole reporting.</p>
+      <p><strong>Authentication &amp; Cookies:</strong> Passwords are hashed with Node.js <code>scrypt</code> and random salts. Sessions use signed <code>HttpOnly; SameSite=Lax</code> cookies (with <code>Secure</code> enabled in HTTPS production).</p>
+      <p><strong>Contact Messages:</strong> Messages submitted via the Contact page are stored in Neon PostgreSQL and are accessible exclusively to authenticated administrators (<code>role = 'admin'</code>).</p>
+    </article>
+  </main>
+
+  <footer class="pub-footer">
+    <span>RoadAssist · Road Intelligence &amp; Pothole Safety Platform</span>
+    <span style="display:flex;gap:18px;flex-wrap:wrap;"><a href="/about">About</a><a href="/contact">Contact</a><a href="/faq">FAQ</a><a href="/privacy">Privacy</a></span>
+  </footer>
+</body>
+</html>

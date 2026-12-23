@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>RoadAssist · Contact</title>
+  <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
+  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+</head>
+<body>
+  <header class="pub-header">
+    <nav class="pub-nav" aria-label="Site navigation">
+      <a class="pub-brand" href="/"><img src="/roadassist/assets/roadassist-logo.png?v=2" alt="RoadAssist" class="brand-logo-img" /></a>
+      <div class="pub-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/detection">Detection</a>
+        <a href="/map">Live Map</a>
+        <a href="/about">About</a>
+        <a href="/contact" class="active">Contact</a>
+      </div>
+      <div class="pub-actions">
+        <a class="btn pub-btn-ghost" href="/login">Sign In</a>
+        <a class="btn btn-yellow" href="/dashboard">Get Started</a>
+      </div>
+    </nav>
+  </header>
+
+  <main style="width:100%;padding:56px 5% 72px;background:#ffffff;">
+    <div class="grid-2" style="max-width:1160px;align-items:start;gap:36px;">
+      <section style="display:grid;gap:14px;">
+        <span class="kpi-label" style="justify-content:flex-start;gap:8px;"><span class="kpi-dot yellow"></span>CONTACT US</span>
+        <h1 style="margin:0;font-size:clamp(34px,4.5vw,52px);letter-spacing:-0.04em;line-height:1.05;">Get in touch with the RoadAssist team.</h1>
+        <p style="margin:0;font-size:15.5px;line-height:1.65;color:var(--text-muted);">
+          Questions about road hazard reporting, deployment, or admin access? Send a message and it will be saved directly to the administrator inbox in Neon PostgreSQL.
+        </p>
+        <div class="card" style="margin-top:8px;">
+          <strong style="font-size:14px;">Security &amp; Spam Protection</strong>
+          <p class="card-sub">Submissions are validated server-side, rate-limited per IP, and stored with parameterized SQL.</p>
+        </div>
+      </section>
+
+      <section class="card" style="padding:28px;">
+        <form id="contact-form" style="display:grid;gap:15px;" novalidate>
+          <!-- Honeypot field hidden from human users -->
+          <div style="position:absolute;left:-9999px;" aria-hidden="true">
+            <label for="c-website">Website</label>
+            <input id="c-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div>
+            <label for="c-name" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">Your Name</label>
+            <input id="c-name" class="input" type="text" required minlength="2" maxlength="100" placeholder="e.g. Aarav Patel" />
+          </div>
+
+          <div>
+            <label for="c-email" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">Email Address</label>
+            <input id="c-email" class="input" type="email" required maxlength="160" placeholder="you@example.com" />
+          </div>
+
+          <div>
+            <label for="c-message" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">Message</label>
+            <textarea id="c-message" class="textarea" required minlength="10" maxlength="2000" rows="5" placeholder="Tell us how we can help…"></textarea>
+          </div>
+
+          <div id="c-feedback" class="banner" role="status" hidden></div>
+
+          <button id="c-submit" class="btn btn-yellow" type="submit" style="min-height:46px;width:100%;">
+            Send Message
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pub-footer">
+    <span>RoadAssist · Road Intelligence &amp; Pothole Safety Platform</span>
+    <span style="display:flex;gap:18px;flex-wrap:wrap;"><a href="/about">About</a><a href="/contact">Contact</a><a href="/faq">FAQ</a><a href="/privacy">Privacy</a></span>
+  </footer>
+
+  <script type="module">
+    const form = document.getElementById("contact-form");
+    const feedback = document.getElementById("c-feedback");
+    const btn = document.getElementById("c-submit");
+
+    function show(msg, kind = "is-success") {
+      feedback.textContent = msg;
+      feedback.className = `banner ${kind}`;
+      feedback.hidden = false;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      feedback.hidden = true;
+      const name = document.getElementById("c-name").value.trim();
+      const email = document.getElementById("c-email").value.trim();
+      const message = document.getElementById("c-message").value.trim();
+      const website = document.getElementById("c-website").value;
+
+      if (name.length < 2) return show("Please enter your name (at least 2 characters).", "is-error");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return show("Please enter a valid email address.", "is-error");
+      if (message.length < 10) return show("Please enter a message of at least 10 characters.", "is-error");
+
+      btn.disabled = true;
+      btn.textContent = "Sending…";
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email, message, website }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Unable to send message.");
+        form.reset();
+        show("Thank you! Your message has been received and saved for our administrators.", "is-success");
+      } catch (err) {
+        show(err.message, "is-error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send Message";
+      }
+    });
+  </script>
+</body>
+</html>

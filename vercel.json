@@ -1,17 +1,34 @@
 {
   "functions": {
-    "api/incidents.js": {
-      "maxDuration": 10
-    }
+    "api/incidents.js": { "maxDuration": 10 },
+    "api/auth.js": { "maxDuration": 10 },
+    "api/google-auth.js": { "maxDuration": 10 },
+    "api/contact.js": { "maxDuration": 10 }
   },
+  "rewrites": [
+    { "source": "/auth/google", "destination": "/api/google-auth" },
+    { "source": "/auth/google/callback", "destination": "/api/google-auth?action=callback" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/detection", "destination": "/detection.html" },
+    { "source": "/camera", "destination": "/camera.html" },
+    { "source": "/map", "destination": "/map.html" },
+    { "source": "/scanner", "destination": "/scanner.html" },
+    { "source": "/reports", "destination": "/reports.html" },
+    { "source": "/alerts", "destination": "/alerts.html" },
+    { "source": "/analytics", "destination": "/analytics.html" },
+    { "source": "/settings", "destination": "/settings.html" },
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/faq", "destination": "/faq.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/inbox", "destination": "/inbox.html" }
+  ],
   "headers": [
     {
       "source": "/roadassist/assets/(models|vendor|samples)/(.*)",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     }
   ]
