@@ -7,6 +7,11 @@
   <title>RoadAssist · Admin Contact Inbox</title>
   <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
   <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+  <link rel="stylesheet" href="/roadassist/assets/design-system.css?v=3" />
+  <link rel="stylesheet" href="/roadassist/assets/workspace-motion.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/motion.css" />
+  <link rel="stylesheet" href="/roadassist/assets/theme-toggle.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/roadassist-theme.css?v=1" />
 </head>
 <body>
   <div id="app-shell">
@@ -43,7 +48,8 @@
   <script type="module">
     import { initProtectedShell, esc } from "/roadassist/assets/shell.js";
 
-    const $ = (id) => document.getElementById(id);
+    const raPageRoot = document.getElementById("page-content");
+    const $ = (id) => raPageRoot.querySelector("#" + CSS.escape(id));
     const auth = await initProtectedShell({ activeRoute: "/inbox", pageTitle: "Contact Inbox" });
 
     const banner = $("inbox-banner");
@@ -118,7 +124,7 @@
         }
       }
 
-      document.addEventListener("click", async (e) => {
+      raPageRoot.addEventListener("click", async (e) => {
         const btn = e.target.closest(".act-btn");
         if (!btn) return;
         btn.disabled = true;
@@ -148,5 +154,6 @@
       await fetchMessages(false);
     }
   </script>
+  <script type="module" src="/roadassist/assets/theme-toggle.js?v=1"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import "./roadassist-navigation.js?v=tab-motion-1";
 const NAV_ITEMS = [
   {
     href: "/dashboard",
@@ -92,16 +93,68 @@ function getInitials(name, email) {
   return src.slice(0, 2).toUpperCase();
 }
 
-export async function initProtectedShell({ activeRoute, pageTitle }) {
-  const res = await fetch("/api/auth?action=me", { credentials: "same-origin" });
-  if (!res.ok) {
+const AUTH_CACHE_TTL_MS = 30000;
+let cachedAuth = null;
+let cachedAuthAt = 0;
+let authInFlight = null;
+
+const INCIDENTS_CACHE_TTL_MS = 3000;
+let cachedIncidents = null;
+let cachedIncidentsAt = 0;
+let incidentsInFlight = null;
+
+async function fetchAuthSession() {
+  const now = Date.now();
+  if (cachedAuth && now - cachedAuthAt < AUTH_CACHE_TTL_MS) {
+    return cachedAuth;
+  }
+  if (!authInFlight) {
+    authInFlight = fetch("/api/auth?action=me", { credentials: "same-origin" })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = await res.json().catch(() => null);
+        if (data?.authenticated && data.user) {
+          cachedAuth = data;
+          cachedAuthAt = Date.now();
+          return data;
+        }
+        return null;
+      })
+      .finally(() => {
+        authInFlight = null;
+      });
+  }
+  return authInFlight;
+}
+
+export function clearAuthCache() {
+  cachedAuth = null;
+  cachedAuthAt = 0;
+  cachedIncidents = null;
+  cachedIncidentsAt = 0;
+}
+
+export async function initProtectedShell({ activeRoute, pageTitle, isCurrent = () => true }) {
+  const auth = await fetchAuthSession();
+  if (!isCurrent()) throw new DOMException("Navigation cancelled", "AbortError");
+  if (!auth?.authenticated || !auth.user) {
+    clearAuthCache();
     window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     throw new Error("UNAUTHENTICATED");
   }
-  const auth = await res.json();
-  if (!auth?.authenticated || !auth.user) {
-    window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-    throw new Error("UNAUTHENTICATED");
+
+  // Fast path: if the shell is already mounted (client-side route switch), update active nav & title in place
+  const existingSidebar = document.getElementById("app-sidebar");
+  if (existingSidebar) {
+    const titleEl = document.querySelector(".page-title");
+    if (titleEl) titleEl.textContent = pageTitle;
+    existingSidebar.querySelectorAll(".sidebar-nav a[href]").forEach((link) => {
+      if (link.getAttribute("href") === activeRoute) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    const content = document.getElementById("page-content");
+    if (content) content.hidden = false;
+    return auth;
   }
 
   const root = document.getElementById("app-shell");
@@ -187,6 +240,7 @@ export async function initProtectedShell({ activeRoute, pageTitle }) {
   backdrop?.addEventListener("click", () => setMenuOpen(false));
 
   document.getElementById("shell-logout-btn")?.addEventListener("click", async () => {
+    clearAuthCache();
     try {
       await fetch("/api/auth?action=logout", { method: "POST", credentials: "same-origin" });
     } finally {
@@ -194,18 +248,49 @@ export async function initProtectedShell({ activeRoute, pageTitle }) {
     }
   });
 
+  // Ensure unified monochrome theme + landing motion CSS are loaded on all authenticated routes
+  for (const href of ["/roadassist/assets/motion.css", "/roadassist/assets/roadassist-theme.css?v=1"]) {
+    const base = href.split("?")[0];
+    if (!document.querySelector(`link[href*="${base}"]`)) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      document.head.appendChild(link);
+    }
+  }
+  import("/roadassist/assets/motion.js")
+    .then(({ initPageTransitions, initScrollReveals }) => {
+      initPageTransitions();
+      initScrollReveals();
+    })
+    .catch(() => {});
+
   return auth;
 }
 
-export async function fetchIncidents() {
-  const res = await fetch("/api/incidents?include_resolved=true&limit=500", {
-    credentials: "same-origin",
-  });
-  const payload = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(payload.error || "Unable to fetch pothole reports.");
-    err.code = payload.code;
-    throw err;
+export async function fetchIncidents({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && cachedIncidents && now - cachedIncidentsAt < INCIDENTS_CACHE_TTL_MS) {
+    return cachedIncidents;
   }
-  return Array.isArray(payload.incidents) ? payload.incidents : [];
+  if (!force && incidentsInFlight) return incidentsInFlight;
+  incidentsInFlight = fetch("/api/incidents?include_resolved=true&limit=500", {
+    credentials: "same-origin",
+  })
+    .then(async (res) => {
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(payload.error || "Unable to fetch pothole reports.");
+        err.code = payload.code;
+        throw err;
+      }
+      const list = Array.isArray(payload.incidents) ? payload.incidents : [];
+      cachedIncidents = list;
+      cachedIncidentsAt = Date.now();
+      return list;
+    })
+    .finally(() => {
+      incidentsInFlight = null;
+    });
+  return incidentsInFlight;
 }

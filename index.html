@@ -3,37 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d10" />
+  <meta name="theme-color" content="#08090B" />
   <title>RoadAssist · Road Intelligence &amp; Pothole Detection</title>
   <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
-  <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
-  <link rel="stylesheet" href="/roadassist/assets/landing-survey.css" />
-  <script defer src="/roadassist/assets/roadassist-intro.js"></script>
+  <link rel="stylesheet" href="/roadassist/assets/motion.css" />
+  <script defer src="/roadassist/assets/roadassist-intro.js?v=chrome-split-2"></script>
   <style>
-    .home-main {
+    .m-stage-wrap {
       width: 100%;
-      padding: 36px 4% 64px;
-      background: #ffffff;
-      display: grid;
-      gap: 40px;
-    }
-    .home-ctas {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding-top: 4px;
-    }
-    .stage-wrap {
-      width: 100%;
-      background: #0b0d10;
-      border-radius: 20px;
+      background: #111214;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px;
       padding: 16px;
-      color: #f8fafc;
       display: grid;
       gap: 12px;
-      box-shadow: 0 24px 60px rgba(11, 13, 16, 0.16);
     }
-    .stage-top {
+    .m-stage-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -41,227 +26,340 @@
       flex-wrap: wrap;
       padding: 2px 6px;
     }
-    .stage-badge {
+    .m-stage-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #e5e7eb;
+      color: #a1a1a1;
     }
-    .sim-tag {
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(250, 204, 21, 0.16);
-      color: #facc15;
-      font-size: 10px;
-      letter-spacing: 0.06em;
-    }
-    .live-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #facc15;
-      box-shadow: 0 0 10px rgba(250, 204, 21, 0.85);
-    }
-    .cam-switch {
+    .m-cam-switch {
       display: inline-flex;
       gap: 4px;
       padding: 3px;
       border-radius: 999px;
-      background: #171b22;
-      border: 1px solid #262c36;
+      background: #08090B;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .cam-btn {
-      min-height: 30px;
-      padding: 0 13px;
+    .m-cam-btn {
+      min-height: 28px;
+      padding: 0 12px;
       border: 0;
       border-radius: 999px;
       background: transparent;
-      color: #9ca3af;
-      font-size: 11.5px;
-      font-weight: 700;
+      color: #858585;
+      font-size: 11px;
+      font-weight: 500;
       cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease;
     }
-    .cam-btn[aria-pressed="true"] {
-      background: #facc15;
-      color: #0b0d10;
+    .m-cam-btn[aria-pressed="true"] {
+      background: #F5F5F5;
+      color: #08090B;
     }
-    .canvas-box {
+    .m-canvas-box {
       position: relative;
-      height: clamp(320px, 48vh, 480px);
+      height: clamp(300px, 46vh, 460px);
       border-radius: 14px;
       overflow: hidden;
-      background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(250, 204, 21, 0.08), #07080a 78%);
-      border: 1px solid #1f242d;
+      background: #08090B;
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
     #hero-3d {
       width: 100%;
       height: 100%;
       display: block;
     }
-    .telem-strip {
+    .m-telem-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
     }
-    .telem-cell {
-      background: #13161d;
-      border: 1px solid #232833;
+    .m-telem-cell {
+      background: #171819;
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 12px 14px;
       display: grid;
       gap: 3px;
     }
-    .telem-cell span {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #8b93a1;
+    .m-telem-cell span {
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #858585;
     }
-    .telem-cell strong {
+    .m-telem-cell strong {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
-      color: #f8fafc;
+      font-weight: 500;
+      color: #F5F5F5;
     }
-    .telem-cell strong.is-locked { color: #34d399; }
-    .telem-cell strong.is-critical { color: #facc15; }
-    .cap-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    .m-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      width: min(1280px, 92%);
+      margin: 0 auto;
+      padding: 28px 0 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 16px;
+      font-size: 12.5px;
+      color: #858585;
     }
-    @media (max-width: 1024px) {
-      .cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .m-footer a {
+      color: #A1A1A1;
+      text-decoration: none;
+      transition: color 200ms ease;
     }
-    @media (max-width: 640px) {
-      .home-main { padding: 24px 14px 48px; }
-      .telem-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .cap-grid { grid-template-columns: 1fr; }
+    .m-footer a:hover { color: #F5F5F5; }
+    @media (max-width: 720px) {
+      .m-telem-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
+  <link rel="stylesheet" href="/roadassist/assets/theme-toggle.css?v=1" />
 </head>
-<body>
-  <header class="pub-header">
-    <nav class="pub-nav" aria-label="Landing navigation">
-      <a class="pub-brand" href="/" aria-label="RoadAssist Home">
-        <img src="/roadassist/assets/roadassist-logo.png?v=2" alt="RoadAssist" class="brand-logo-img" />
-      </a>
-      <div id="pub-links" class="pub-links">
-        <a href="#capabilities">Capabilities</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/detection">Detection</a>
-        <a href="/map">Live Map</a>
-        <a href="/about">About</a>
-        <a href="/contact">Contact</a>
-      </div>
-      <div class="pub-actions">
-        <a class="btn pub-btn-ghost" href="/login">Sign In</a>
-        <a class="btn btn-yellow" href="/dashboard">Get Started</a>
-        <button id="pub-mobile-btn" class="pub-mobile-btn" type="button" aria-label="Toggle navigation" aria-expanded="false">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
-        </button>
-      </div>
-    </nav>
-  </header>
+<body class="m-landing">
+  <!-- SIGNATURE SPLIT-SCREEN HERO (64% LEFT / 36% RIGHT) -->
+  <section id="hero-shell" class="m-hero-shell" aria-label="RoadAssist Hero">
+    <!-- LEFT 64% -->
+    <div class="m-hero-left">
+      <nav class="m-nav" aria-label="Primary navigation">
+        <a class="m-logo" href="/">
+          <span class="m-logo-mark" aria-hidden="true">R</span>
+          <span>RoadAssist</span>
+        </a>
+        <div class="m-nav-links">
+          <a href="#capabilities">Capabilities</a>
+          <a href="/detection">Detection</a>
+          <a href="/map">Live Map</a>
+          <a href="/about">About</a>
+          <a href="/contact">Contact</a>
+          <a href="/login">Sign In</a>
+        </div>
+      </nav>
 
-  <main class="home-main">
-    <!-- Mandatory Rounded Black-Outlined Hero Box -->
-    <section class="hero-box ra-fade" aria-label="RoadAssist overview">
-      <div class="hero-left">
-        <h1>See the road ahead.<span>Before the impact.</span></h1>
-        <p class="home-desc">
-          RoadAssist brings pothole detection, GPS mapping, voice alerts and report analytics together in one road safety workspace.
+      <div class="m-hero-center">
+        <span class="m-eyebrow">On-Device Vision · Route Intelligence</span>
+
+        <h1 class="m-hero-title">
+          <span class="m-line-clip m-line-1"><span>See the road ahead.</span></span>
+          <span class="m-line-clip m-line-2"><span>Before the impact.</span></span>
+        </h1>
+
+        <p class="m-hero-desc">
+          RoadAssist unifies YOLO11n pothole detection, real-time GPS mapping, voice warnings, and report analytics inside one calm, minimalist workspace.
         </p>
-        <div class="home-ctas">
-          <a class="btn btn-yellow" href="/dashboard" style="min-height:46px;padding:0 24px;">Open Dashboard ↗</a>
-          <a class="btn btn-dark" href="/login" style="min-height:46px;padding:0 24px;">Operator Login</a>
+
+        <div class="m-ctas">
+          <button id="open-dashboard-morph" class="m-btn m-btn-primary" type="button">
+            <span>Open Dashboard</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <a class="m-btn m-btn-secondary" href="/login">Operator Login</a>
         </div>
       </div>
 
-      <div class="survey-panel" aria-label="Road survey illustration">
-        <div class="survey-top">
-          <span class="survey-badge">Road Survey</span>
-          <span class="survey-sub">Detection Workflow</span>
-        </div>
-        <div class="survey-art">
-          <img src="/roadassist/assets/road-segment.svg" alt="Isometric 3D asphalt road segment with two potholes and blue YOLO detection bounding boxes" />
-        </div>
-        <div class="survey-caption">
-          <span>Road Segment Illustration</span>
-          <span>YOLO11n · GPS Route</span>
+      <div class="m-trust">
+        <span class="m-trust-label">Powered by on-device &amp; cloud infrastructure</span>
+        <div class="m-trust-row">
+          <span class="m-trust-item">YOLO11n ONNX</span>
+          <span class="m-trust-item">OpenCV.js</span>
+          <span class="m-trust-item">Three.js</span>
+          <span class="m-trust-item">Leaflet Maps</span>
+          <span class="m-trust-item">Neon PostgreSQL</span>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- Animated 3D Mercedes-Benz GLS 580 Pothole Avoidance Scene -->
-    <section class="stage-wrap ra-fade" aria-label="Animated 3D Mercedes-Benz GLS 580 pothole avoidance scene">
-      <div class="stage-top">
-        <span class="stage-badge">
-          <span class="live-dot" aria-hidden="true"></span>
-          <span>Mercedes-Benz GLS 580 · Live LiDAR</span>
-          <span class="sim-tag">SIMULATED 3D TELEMETRY</span>
+    <!-- RIGHT 36% (EXPANSIVE GRAYSCALE TEXTURED BACKGROUND + FLOATING CARDS) -->
+    <aside class="m-hero-right" aria-label="Live dashboard preview">
+      <div class="m-preview-stack">
+        <!-- Floating Card 1 -->
+        <article class="m-glass-card m-float-1">
+          <div class="m-card-label">
+            <span>Road Network · Active</span>
+            <span class="m-status-dot" aria-hidden="true"></span>
+          </div>
+          <div class="m-card-stat" id="preview-total">150m</div>
+          <div class="m-card-sub" id="preview-sub">Advance voice &amp; route hazard radius</div>
+          <div class="m-card-pills">
+            <span class="m-chip">YOLO11n · 320px</span>
+            <span class="m-chip">Auto-Save Ready</span>
+          </div>
+        </article>
+
+        <!-- Floating Card 2 with Progressive SVG Line Chart -->
+        <article class="m-glass-card m-float-2">
+          <div class="m-card-label">
+            <span>Detection Activity</span>
+            <span>7-Day Trend</span>
+          </div>
+          <div class="m-card-stat" id="preview-conf">84 ms</div>
+          <div class="m-card-sub">Browser inference latency target</div>
+          <svg class="m-chart-svg" viewBox="0 0 280 76" fill="none" aria-label="Detection activity curve">
+            <path
+              class="m-chart-path"
+              d="M4 60 C38 56, 56 36, 92 42 C128 48, 146 22, 184 28 C218 34, 240 12, 276 16"
+              stroke="#F5F5F5"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <line x1="0" y1="68" x2="280" y2="68" stroke="rgba(255,255,255,0.10)" stroke-width="1" />
+          </svg>
+        </article>
+      </div>
+
+      <div class="m-right-caption">
+        <h3>Live RoadAssist Workspace</h3>
+        <p>Click “Open Dashboard” to expand this preview into the full command interface.</p>
+      </div>
+
+      <!-- PHASE 4: Full Expanded Dashboard View -->
+      <div id="expanded-dash" class="m-expanded-dash" aria-label="Expanded dashboard view">
+        <div class="m-dash-frame">
+          <div class="m-dash-head">
+            <div>
+              <span class="m-trust-label">RoadAssist Command</span>
+              <h2 style="margin:4px 0 0;font-size:22px;font-weight:400;letter-spacing:-0.03em;">Road Safety Overview</h2>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button id="close-dashboard-morph" class="m-btn m-btn-secondary" type="button">← Back to Overview</button>
+              <a class="m-btn m-btn-primary" href="/dashboard">Launch Full Workspace →</a>
+            </div>
+          </div>
+
+          <div class="m-dash-grid">
+            <div class="m-glass-card m-dash-widget">
+              <div class="m-card-label"><span>Total Reports</span><span class="m-status-dot"></span></div>
+              <div class="m-card-stat" id="exp-total">0</div>
+              <div class="m-card-sub">Saved in Neon PostgreSQL</div>
+            </div>
+            <div class="m-glass-card m-dash-widget">
+              <div class="m-card-label"><span>Needs Review</span></div>
+              <div class="m-card-stat" id="exp-pending">0</div>
+              <div class="m-card-sub">Pending verification</div>
+            </div>
+            <div class="m-glass-card m-dash-widget">
+              <div class="m-card-label"><span>Verified</span></div>
+              <div class="m-card-stat" id="exp-verified">0</div>
+              <div class="m-card-sub">Confirmed active hazards</div>
+            </div>
+            <div class="m-glass-card m-dash-widget">
+              <div class="m-card-label"><span>Resolved</span></div>
+              <div class="m-card-stat" id="exp-resolved">0</div>
+              <div class="m-card-sub">Cleared on revisit</div>
+            </div>
+          </div>
+
+          <div class="m-dash-actions">
+            <a class="m-dash-link" href="/detection">
+              <span class="m-trust-label">01 · Vision</span>
+              <strong style="font-size:15px;font-weight:500;">Pothole Detection</strong>
+              <span class="m-card-sub">Upload road images or videos for YOLO11n scan.</span>
+            </a>
+            <a class="m-dash-link" href="/camera">
+              <span class="m-trust-label">02 · Stream</span>
+              <strong style="font-size:15px;font-weight:500;">Live Camera</strong>
+              <span class="m-card-sub">Real-time dashcam detection with auto-save.</span>
+            </a>
+            <a class="m-dash-link" href="/map">
+              <span class="m-trust-label">03 · Routing</span>
+              <strong style="font-size:15px;font-weight:500;">Live Map &amp; Alerts</strong>
+              <span class="m-card-sub">GPS hazard pins, routes, and voice cues.</span>
+            </a>
+          </div>
+
+          <div id="exp-note" class="m-card-sub">Connecting to live database metrics…</div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- BELOW-THE-FOLD: 3D MERCEDES-BENZ GLS 580 SCENE -->
+  <section class="m-section m-reveal" data-stagger="0" aria-label="3D vehicle pothole avoidance simulation">
+    <span class="m-trust-label">01 · Vehicle Simulation</span>
+    <h2 class="m-section-title" style="margin-top:10px;">Spatial hazard scanning.</h2>
+    <p class="m-section-sub">
+      Interactive Three.js Mercedes-Benz GLS 580 preview demonstrating lane corridor detection and pothole avoidance. Telemetry below is simulated for visualization.
+    </p>
+
+    <div class="m-stage-wrap">
+      <div class="m-stage-top">
+        <span class="m-stage-badge">
+          <span class="m-status-dot" aria-hidden="true"></span>
+          <span>GLS 580 · LiDAR Preview (Simulated)</span>
         </span>
-        <div class="cam-switch" role="group" aria-label="3D camera view">
-          <button class="cam-btn" type="button" data-hero-view="showroom" aria-pressed="true">Showroom</button>
-          <button class="cam-btn" type="button" data-hero-view="chase" aria-pressed="false">Chase</button>
-          <button class="cam-btn" type="button" data-hero-view="low" aria-pressed="false">Low</button>
+        <div class="m-cam-switch" role="group" aria-label="3D camera view">
+          <button class="m-cam-btn" type="button" data-hero-view="showroom" aria-pressed="true">Showroom</button>
+          <button class="m-cam-btn" type="button" data-hero-view="chase" aria-pressed="false">Chase</button>
+          <button class="m-cam-btn" type="button" data-hero-view="low" aria-pressed="false">Low</button>
         </div>
       </div>
 
-      <div class="canvas-box">
+      <div class="m-canvas-box">
         <canvas id="hero-3d" aria-label="Animated 3D Mercedes-Benz GLS 580 SUV steering around potholes"></canvas>
       </div>
 
-      <div class="telem-strip" aria-live="off">
-        <div class="telem-cell">
-          <span>SCAN STATUS (SIM)</span>
-          <strong id="hero-telem-status" class="is-clear">CLEAR</strong>
+      <div class="m-telem-strip" aria-live="off">
+        <div class="m-telem-cell">
+          <span>Scan Status (Sim)</span>
+          <strong id="hero-telem-status">CLEAR</strong>
         </div>
-        <div class="telem-cell">
-          <span>TARGET RANGE (SIM)</span>
+        <div class="m-telem-cell">
+          <span>Target Range (Sim)</span>
           <strong id="hero-telem-dist">— m</strong>
         </div>
-        <div class="telem-cell">
-          <span>CORRIDOR (SIM)</span>
+        <div class="m-telem-cell">
+          <span>Corridor (Sim)</span>
           <strong id="hero-telem-lane">CENTER</strong>
         </div>
-        <div class="telem-cell">
-          <span>DETECTION MODEL</span>
-          <strong>YOLO11n · 320px ONNX</strong>
+        <div class="m-telem-cell">
+          <span>Model</span>
+          <strong>YOLO11n · 320px</strong>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section id="capabilities" class="cap-grid ra-fade" aria-label="Platform capabilities">
-      <a class="card card-hover" href="/detection">
-        <div class="kpi-label"><span>01 · DETECTION</span><span class="kpi-dot yellow"></span></div>
-        <h3 style="margin:10px 0 6px;font-size:17px;">Image &amp; Video Scan</h3>
-        <p class="card-sub">On-device YOLO11n inference with bounding boxes, confidence scores, and size estimates.</p>
-      </a>
-      <a class="card card-hover" href="/camera">
-        <div class="kpi-label"><span>02 · LIVE CAMERA</span><span class="kpi-dot green"></span></div>
-        <h3 style="margin:10px 0 6px;font-size:17px;">Auto Pothole Sync</h3>
-        <p class="card-sub">Real-time dashcam feed with GPS matching, deduplication, auto-save, and activity log.</p>
-      </a>
-      <a class="card card-hover" href="/map">
-        <div class="kpi-label"><span>03 · LIVE MAP</span><span class="kpi-dot blue"></span></div>
-        <h3 style="margin:10px 0 6px;font-size:17px;">GPS &amp; Route Alerts</h3>
-        <p class="card-sub">Interactive Leaflet map with real DB pins, route hazards, and 100/150/200 m voice cues.</p>
-      </a>
-      <a class="card card-hover" href="/analytics">
-        <div class="kpi-label"><span>04 · ANALYTICS</span><span class="kpi-dot slate"></span></div>
-        <h3 style="margin:10px 0 6px;font-size:17px;">Live DB Insights</h3>
-        <p class="card-sub">Real-time status breakdowns, confidence distribution, hotspots, and resolution trends.</p>
-      </a>
-    </section>
-  </main>
+  <!-- BELOW-THE-FOLD: CAPABILITIES -->
+  <section id="capabilities" class="m-section" aria-label="Platform capabilities">
+    <div class="m-reveal" data-stagger="0">
+      <span class="m-trust-label">02 · Platform Modules</span>
+      <h2 class="m-section-title" style="margin-top:10px;">Built for road safety.</h2>
+      <p class="m-section-sub">Navigate directly to any dedicated operational view inside RoadAssist.</p>
+    </div>
 
-  <footer class="pub-footer">
-    <span>RoadAssist · Road Intelligence &amp; Pothole Safety Platform</span>
-    <span style="display:flex;gap:18px;flex-wrap:wrap;">
+    <div class="m-cap-grid">
+      <a class="m-dash-link m-reveal" data-stagger="0" href="/detection">
+        <span class="m-trust-label">01</span>
+        <strong style="font-size:15px;font-weight:500;">Pothole Detection</strong>
+        <span class="m-card-sub">Image and video upload with bounding boxes and confidence scores.</span>
+      </a>
+      <a class="m-dash-link m-reveal" data-stagger="1" href="/camera">
+        <span class="m-trust-label">02</span>
+        <strong style="font-size:15px;font-weight:500;">Live Camera</strong>
+        <span class="m-card-sub">Continuous on-device detection with GPS matching and auto-save.</span>
+      </a>
+      <a class="m-dash-link m-reveal" data-stagger="2" href="/map">
+        <span class="m-trust-label">03</span>
+        <strong style="font-size:15px;font-weight:500;">Live Map</strong>
+        <span class="m-card-sub">Interactive Leaflet markers, routing, and advance voice alerts.</span>
+      </a>
+      <a class="m-dash-link m-reveal" data-stagger="3" href="/analytics">
+        <span class="m-trust-label">04</span>
+        <strong style="font-size:15px;font-weight:500;">Analytics</strong>
+        <span class="m-card-sub">Status breakdowns, trends, and severity metrics from real reports.</span>
+      </a>
+    </div>
+  </section>
+
+  <footer class="m-footer">
+    <span>RoadAssist · On-Device Vision &amp; Route Intelligence</span>
+    <span style="display:flex;gap:20px;flex-wrap:wrap;">
       <a href="/about">About</a>
       <a href="/contact">Contact</a>
       <a href="/faq">FAQ</a>
@@ -272,12 +370,49 @@
 
   <script type="module">
     import { initHero3D } from "/roadassist/assets/scenes3d.js?v=10";
+    import {
+      initPageTransitions,
+      initScrollReveals,
+      initSplitToDashboard,
+      animateCountUp,
+    } from "/roadassist/assets/motion.js";
 
-    const menuBtn = document.getElementById("pub-mobile-btn");
-    const links = document.getElementById("pub-links");
-    menuBtn?.addEventListener("click", () => {
-      const open = links.classList.toggle("is-open");
-      menuBtn.setAttribute("aria-expanded", String(open));
+    initPageTransitions();
+    initScrollReveals();
+
+    let metricsLoaded = false;
+    async function loadLiveMetrics() {
+      if (metricsLoaded) return;
+      metricsLoaded = true;
+      const noteEl = document.getElementById("exp-note");
+      try {
+        const res = await fetch("/api/incidents?include_resolved=true&limit=500");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Database unavailable");
+        const list = Array.isArray(data.incidents) ? data.incidents : [];
+        const sLow = (r) => String(r.status || "Needs review").toLowerCase();
+        const pending = list.filter((r) => !["verified", "resolved", "rejected"].includes(sLow(r))).length;
+        const verified = list.filter((r) => sLow(r) === "verified").length;
+        const resolved = list.filter((r) => sLow(r) === "resolved").length;
+
+        animateCountUp(document.getElementById("exp-total"), list.length);
+        animateCountUp(document.getElementById("exp-pending"), pending);
+        animateCountUp(document.getElementById("exp-verified"), verified);
+        animateCountUp(document.getElementById("exp-resolved"), resolved);
+
+        document.getElementById("preview-total").textContent = `${list.length}`;
+        document.getElementById("preview-sub").textContent = `${verified} verified · ${pending} needs review`;
+        noteEl.textContent = "Live metrics loaded from Neon PostgreSQL. Click “Launch Full Workspace” for the full sidebar dashboard.";
+      } catch (err) {
+        noteEl.textContent = `Preview mode: ${err.message}. Click “Launch Full Workspace” to sign in or configure DATABASE_URL.`;
+      }
+    }
+
+    initSplitToDashboard({
+      shellEl: document.getElementById("hero-shell"),
+      openTriggerEl: document.getElementById("open-dashboard-morph"),
+      closeTriggerEl: document.getElementById("close-dashboard-morph"),
+      onExpand: loadLiveMetrics,
     });
 
     const canvas = document.getElementById("hero-3d");
@@ -290,7 +425,6 @@
         onTelemetry({ distanceM, status, lane }) {
           if (statusEl) {
             statusEl.textContent = status === "CLEAR" ? "CLEAR" : status === "AVOIDING" ? "AVOIDING" : "SCAN LOCK";
-            statusEl.className = status === "AVOIDING" ? "is-critical" : status === "LOCKED" ? "is-locked" : "is-clear";
           }
           if (distEl) distEl.textContent = distanceM != null ? `${distanceM} m` : "— m";
           if (laneEl) laneEl.textContent = lane || "CENTER";
@@ -306,5 +440,6 @@
       });
     }
   </script>
+  <script type="module" src="/roadassist/assets/theme-toggle.js?v=1"></script>
 </body>
 </html>

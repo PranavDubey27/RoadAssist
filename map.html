@@ -22,6 +22,11 @@
       .map-page-content .gmaps-shell { height: calc(100dvh - 96px); min-height: 480px; border-radius: 16px; }
     }
   </style>
+  <link rel="stylesheet" href="/roadassist/assets/design-system.css?v=3" />
+  <link rel="stylesheet" href="/roadassist/assets/workspace-motion.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/motion.css" />
+  <link rel="stylesheet" href="/roadassist/assets/theme-toggle.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/roadassist-theme.css?v=1" />
 </head>
 <body>
   <div id="app-shell">
@@ -409,5 +414,6 @@
     await initProtectedShell({ activeRoute: "/map", pageTitle: "Live Navigation & Maps" });
     await import("/roadassist/assets/app.js?v=11");
   </script>
+  <script type="module" src="/roadassist/assets/theme-toggle.js?v=1"></script>
 </body>
 </html>

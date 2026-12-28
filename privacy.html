@@ -7,6 +7,10 @@
   <title>RoadAssist · Privacy Policy</title>
   <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
   <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+  <link rel="stylesheet" href="/roadassist/assets/design-system.css?v=3" />
+  <link rel="stylesheet" href="/roadassist/assets/motion.css" />
+  <link rel="stylesheet" href="/roadassist/assets/theme-toggle.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/roadassist-theme.css?v=1" />
 </head>
 <body>
   <header class="pub-header">
@@ -27,7 +31,7 @@
     </nav>
   </header>
 
-  <main style="width:100%;padding:56px 5% 72px;background:#ffffff;">
+  <main style="width:100%;padding:56px 5% 72px;background:#08090B;">
     <article style="max-width:820px;display:grid;gap:18px;line-height:1.7;color:var(--text-muted);">
       <span class="kpi-label" style="justify-content:flex-start;gap:8px;"><span class="kpi-dot yellow"></span>PRIVACY POLICY</span>
       <h1 style="margin:0;color:var(--text-ink);font-size:clamp(32px,4.5vw,48px);letter-spacing:-0.04em;">Privacy &amp; Data Protection</h1>
@@ -42,5 +46,11 @@
     <span>RoadAssist · Road Intelligence &amp; Pothole Safety Platform</span>
     <span style="display:flex;gap:18px;flex-wrap:wrap;"><a href="/about">About</a><a href="/contact">Contact</a><a href="/faq">FAQ</a><a href="/privacy">Privacy</a></span>
   </footer>
+  <script type="module">
+    import { initPageTransitions, initScrollReveals } from "/roadassist/assets/motion.js";
+    initPageTransitions();
+    initScrollReveals();
+  </script>
+  <script type="module" src="/roadassist/assets/theme-toggle.js?v=1"></script>
 </body>
 </html>

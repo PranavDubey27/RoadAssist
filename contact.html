@@ -7,6 +7,10 @@
   <title>RoadAssist · Contact</title>
   <link rel="icon" type="image/png" href="/roadassist/assets/roadassist-logo.png?v=2" />
   <link rel="stylesheet" href="/roadassist/assets/multipages.css" />
+  <link rel="stylesheet" href="/roadassist/assets/design-system.css?v=3" />
+  <link rel="stylesheet" href="/roadassist/assets/motion.css" />
+
+  <link rel="stylesheet" href="/roadassist/assets/roadassist-theme.css?v=1" />
 </head>
 <body>
   <header class="pub-header">
@@ -27,7 +31,7 @@
     </nav>
   </header>
 
-  <main style="width:100%;padding:56px 5% 72px;background:#ffffff;">
+  <main style="width:100%;padding:56px 5% 72px;background:#08090B;">
     <div class="grid-2" style="max-width:1160px;align-items:start;gap:36px;">
       <section style="display:grid;gap:14px;">
         <span class="kpi-label" style="justify-content:flex-start;gap:8px;"><span class="kpi-dot yellow"></span>CONTACT US</span>
@@ -122,5 +126,11 @@
       }
     });
   </script>
+  <script type="module">
+    import { initPageTransitions, initScrollReveals } from "/roadassist/assets/motion.js";
+    initPageTransitions();
+    initScrollReveals();
+  </script>
+
 </body>
 </html>

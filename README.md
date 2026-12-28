@@ -65,6 +65,33 @@ Open **http://localhost:3003**.
 
 ## Deployment Notes
 
+### Option A: Cloudflare Workers (Wrangler)
+
+1. Build the Workers static assets bundle (`dist-assets/`):
+   ```powershell
+   npm run build
+   ```
+2. Test locally with Wrangler:
+   ```powershell
+   npx wrangler dev --port 8787
+   ```
+   *(For local Wrangler secrets, create a `.dev.vars` file—ignored by Git—with `DATABASE_URL`, `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`.)*
+3. Configure production secrets in Cloudflare:
+   ```powershell
+   npx wrangler secret put DATABASE_URL
+   npx wrangler secret put AUTH_SECRET
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   npx wrangler secret put GOOGLE_REDIRECT_URI
+   ```
+   Set `GOOGLE_REDIRECT_URI` to `https://<your-worker-subdomain>.workers.dev/auth/google/callback` (and add it to Google Cloud Console).
+4. Deploy:
+   ```powershell
+   npm run cf:deploy
+   ```
+
+### Option B: Vercel
+
 - Deploy directly on Vercel (`vercel.json` configures API functions and clean multi-page rewrites).
 - Set `DATABASE_URL`, `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and production `GOOGLE_REDIRECT_URI` (`https://your-domain/auth/google/callback`) in Vercel Environment Variables.
-- Keep `.env`, `.env.*`, `node_modules/`, `.roadassist-local-users.json`, and `*.log` out of Git (configured in `.gitignore`).
+- Keep `.env`, `.env.*`, `.dev.vars`, `node_modules/`, `dist-assets/`, `.wrangler/`, `.roadassist-local-users.json`, and `*.log` out of Git (configured in `.gitignore`).

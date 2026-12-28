@@ -148,6 +148,9 @@ const server = http.createServer(async (req, res) => {
     }
     const ext = path.extname(safePath).toLowerCase();
     res.setHeader("Content-Type", MIME_TYPES[ext] || "application/octet-stream");
+    if (mapped.startsWith("/roadassist/assets/")) {
+      res.setHeader("Cache-Control", "public, max-age=30");
+    }
     fs.createReadStream(safePath).pipe(res);
   });
 });

@@ -6,7 +6,7 @@ import { neon } from "@neondatabase/serverless";
 
 const COOKIE_NAME = "roadassist_session";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const API_DIR = path.dirname(fileURLToPath(import.meta.url));
+const API_DIR = import.meta.url ? path.dirname(fileURLToPath(import.meta.url)) : process.cwd();
 const LOCAL_USERS_FILE = path.join(path.dirname(API_DIR), ".roadassist-local-users.json");
 
 function getAuthSecret() {

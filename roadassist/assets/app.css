@@ -1456,11 +1456,14 @@ button, input, select, textarea {
   height: 40px;
   border: 0;
   background: transparent;
-  color: #1e293b;
+  color: #ffffff;
   font-size: 19px;
   font-weight: 600;
   cursor: pointer;
 }
+
+.gm-zoom-group button .ui-svg,
+.gm-zoom-group button .ui-svg line { color: #ffffff !important; stroke: #ffffff !important; }
 
 .gm-zoom-group button:first-child {
   border-bottom: 1px solid #e2e8f0;
@@ -1468,8 +1471,11 @@ button, input, select, textarea {
 
 .gm-zoom-group button:hover {
   background: #f1f5f9;
-  color: var(--gblue);
+  color: #ffffff;
 }
+
+.gm-zoom-group button:hover .ui-svg,
+.gm-zoom-group button:hover .ui-svg line { color: #ffffff !important; stroke: #ffffff !important; }
 
 /* Layers Popover */
 .gm-layers-wrap {

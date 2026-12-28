@@ -4,10 +4,20 @@
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "build": "node scripts/build-navigation.mjs && node scripts/build-cf.mjs",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:deploy": "npm run build && wrangler deploy",
+    "build:navigation": "node scripts/build-navigation.mjs",
+    "predev": "npm run build:navigation",
+    "prestart": "npm run build:navigation"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
-    "google-auth-library": "^11.4.1"
+    "google-auth-library": "^11.4.1",
+    "gsap": "^3.15.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

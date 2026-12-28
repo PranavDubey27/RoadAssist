@@ -10,3 +10,6 @@ __pycache__/
 data/
 .roadassist-local-users.json
 *.log
+dist-assets/
+.wrangler/
+.dev.vars

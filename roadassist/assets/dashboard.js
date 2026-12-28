@@ -1,10 +1,12 @@
 import { initProtectedShell, fetchIncidents, esc } from "/roadassist/assets/shell.js";
 
-const $ = (id) => document.getElementById(id);
+const raPageRoot = document.getElementById("page-content");
+const $ = (id) => raPageRoot.querySelector("#" + CSS.escape(id));
 
 await initProtectedShell({ activeRoute: "/dashboard", pageTitle: "Dashboard" });
 
 const map = L.map("dash-map").setView([22.729, 75.88], 12);
+window.addEventListener("ra:pageleave", () => map.remove(), { once: true });
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "© OpenStreetMap contributors",
   maxZoom: 19,

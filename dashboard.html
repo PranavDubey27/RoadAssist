@@ -19,10 +19,20 @@
     .ra-pin.verified { background: #10b981; color: #fff; border-color: #fff; }
     .ra-pin.resolved { background: #2563eb; color: #fff; border-color: #fff; }
   </style>
+  <link rel="stylesheet" href="/roadassist/assets/design-system.css?v=3" />
+  <link rel="stylesheet" href="/roadassist/assets/workspace-motion.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/motion.css" />
+  <link rel="stylesheet" href="/roadassist/assets/theme-toggle.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/roadassist-theme.css?v=1" />
 </head>
 <body>
   <div id="app-shell">
     <div id="page-content" class="page-content ra-fade" hidden>
+      <section class="workspace-intro" aria-labelledby="overview-title">
+        <span class="eyebrow">Operations / Overview</span>
+        <h2 id="overview-title">Road network overview</h2>
+        <p>Review reported hazards, track repairs and open your road map.</p>
+      </section>
       <div id="dash-banner" class="banner" role="status" hidden></div>
 
       <!-- KPI Overview Cards (Real Neon DB values) -->
@@ -54,7 +64,7 @@
         <div class="card-head" style="margin-bottom:12px;">
           <div>
             <h2>Quick Actions</h2>
-            <p class="card-sub">Jump directly into RoadAssist operational workflows</p>
+            <p class="card-sub">Report a pothole, review a detection or open the map.</p>
           </div>
           <button id="refresh-btn" class="btn" type="button">Refresh Data</button>
         </div>
@@ -137,5 +147,6 @@
 
   <script src="/roadassist/assets/vendor/leaflet/leaflet.js"></script>
   <script type="module" src="/roadassist/assets/dashboard.js"></script>
+  <script type="module" src="/roadassist/assets/theme-toggle.js?v=1"></script>
 </body>
 </html>

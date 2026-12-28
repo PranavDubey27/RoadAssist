@@ -42,12 +42,16 @@
       font-size: 11.5px;
       font-weight: 700;
       white-space: nowrap;
-      background: rgba(24, 53, 255, 0.1);
-      color: var(--blue);
+      background: #ffedd5;
+      color: #9a3412;
     }
     .auto-badge.is-clean {
-      background: rgba(15, 157, 88, 0.12);
-      color: #047857;
+      background: #ffedd5;
+      color: #9a3412;
+    }
+    #cam-db-badge.pending { 
+      background: #ffedd5;
+      color: #9a3412;
     }
     .cam-telem-bar {
       padding: 10px 14px;
@@ -75,6 +79,11 @@
       font-size: 12.5px;
     }
   </style>
+  <link rel="stylesheet" href="/roadassist/assets/design-system.css?v=3" />
+  <link rel="stylesheet" href="/roadassist/assets/workspace-motion.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/motion.css" />
+  <link rel="stylesheet" href="/roadassist/assets/theme-toggle.css?v=1" />
+  <link rel="stylesheet" href="/roadassist/assets/roadassist-theme.css?v=1" />
 </head>
 <body>
   <div id="app-shell">
@@ -94,11 +103,19 @@
             <button id="cam-stop-btn" class="btn" type="button" disabled>Stop Camera</button>
             <button id="cam-sample-btn" class="btn" type="button">Test Sample</button>
             <button id="cam-capture-btn" class="btn btn-dark" type="button" disabled>Capture &amp; Report</button>
+            <button id="cam-record-btn" class="btn" type="button" disabled>Save 10s Clip</button>
             <button id="cam-retry-btn" class="btn" type="button" hidden>Retry Detector</button>
           </div>
           <div id="cam-status" class="card-sub">Camera is off. Frames stay on this device unless saved to DB.</div>
 
           <div class="auto-toggle-list">
+            <label class="auto-toggle-row">
+              <span class="auto-toggle-left">
+                <input id="cam-auto-record-toggle" type="checkbox" />
+                <span><strong>Event clip mode</strong><br /><span class="card-sub">Keep a short local clip when you press Save 10s Clip</span></span>
+              </span>
+              <span id="cam-record-status" class="auto-badge">Off</span>
+            </label>
             <label class="auto-toggle-row">
               <span class="auto-toggle-left">
                 <input id="cam-autosave-toggle" type="checkbox" checked />
@@ -182,6 +199,8 @@
     const prefs = getPrefs();
     let autoSaveEnabled = prefs.autoSave !== false;
     let autoCleanEnabled = prefs.autoClean !== false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
     $("cam-autosave-toggle").checked = autoSaveEnabled;
     $("cam-autoclean-toggle").checked = autoCleanEnabled;
 
@@ -697,6 +716,7 @@
           return;
         }
         stream = nextStream;
+        if (window.MediaRecorder) $("cam-record-btn").disabled = false;
         sampleImg.hidden = true;
         videoEl.srcObject = stream;
         videoEl.hidden = false;
@@ -723,6 +743,7 @@
         timer = null;
       }
       stream?.getTracks().forEach((t) => t.stop());
+      if (mediaRecorder?.state === "recording") mediaRecorder.stop();
       stream = null;
       videoEl.srcObject = null;
       videoEl.hidden = true;
@@ -733,6 +754,29 @@
       clearOverlay();
       clearPassFrames.clear();
       if (resetNote) $("cam-status").textContent = "Camera stopped.";
+    }
+
+    function saveShortClip() {
+      if (!stream || !window.MediaRecorder) return;
+      recordedChunks = [];
+      const type = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus") ? "video/webm;codecs=vp8,opus" : "video/webm";
+      mediaRecorder = new MediaRecorder(stream, { mimeType: type });
+      mediaRecorder.ondataavailable = (event) => event.data.size && recordedChunks.push(event.data);
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `roadassist-event-${new Date().toISOString().replace(/[:.]/g, "-")}.webm`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        $("cam-record-status").textContent = "Saved";
+        $("cam-status").textContent = "10-second event clip saved locally. Video was not uploaded.";
+      };
+      mediaRecorder.start();
+      $("cam-record-status").textContent = "Recording";
+      $("cam-status").textContent = "Recording a 10-second local event clip…";
+      setTimeout(() => { if (mediaRecorder?.state === "recording") mediaRecorder.stop(); }, 10000);
     }
 
     async function runSampleScan() {
@@ -768,6 +812,11 @@
     $("cam-stop-btn").addEventListener("click", () => stopCamera(true));
     $("cam-sample-btn").addEventListener("click", runSampleScan);
     $("cam-retry-btn").addEventListener("click", startCamera);
+    $("cam-record-btn").addEventListener("click", saveShortClip);
+    $("cam-auto-record-toggle").addEventListener("change", (e) => {
+      $("cam-record-status").textContent = e.target.checked ? "Ready" : "Off";
+      savePrefs({ eventClipMode: Boolean(e.target.checked) });
+    });
 
     $("cam-autosave-toggle").addEventListener("change", (e) => {
       autoSaveEnabled = Boolean(e.target.checked);
@@ -848,5 +897,6 @@
 
     await loadActiveIncidents();
   </script>
+  <script type="module" src="/roadassist/assets/theme-toggle.js?v=1"></script>
 </body>
 </html>
