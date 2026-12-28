@@ -1,0 +1,29 @@
+/* Short, consistent transitions for RoadAssist workspace tabs. */
+@keyframes ra-tab-enter {
+  from { opacity: .55; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-content.ra-tab-enter {
+  animation: ra-tab-enter 190ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+.sidebar-nav .nav-link {
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+/* Full-page workspace routes such as Camera and Live Map. */
+@view-transition { navigation: auto; }
+.app-sidebar { view-transition-name: ra-sidebar; }
+.app-topbar { view-transition-name: ra-topbar; }
+::view-transition-group(ra-sidebar), ::view-transition-group(ra-topbar) { animation-duration: 0s; }
+::view-transition-old(root) { animation: ra-view-out 120ms ease-out both; }
+::view-transition-new(root) { animation: ra-view-in 190ms cubic-bezier(.2,.7,.2,1) both; }
+@keyframes ra-view-out { to { opacity: 0; } }
+@keyframes ra-view-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-content.ra-tab-enter { animation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .sidebar-nav .nav-link { transition: none; }
+}
