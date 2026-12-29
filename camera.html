@@ -835,58 +835,126 @@
         : "Auto-remove OFF: existing potholes stay active until manually updated.";
     });
 
-    $("cam-capture-btn").addEventListener("click", async () => {
-      const top = lastBoxes.find((b) => b.classId !== 1) || lastBoxes[0];
-      if (!top) return;
-      const sourceEl = !videoEl.hidden && videoEl.readyState >= 2 ? videoEl : sampleImg;
-      const snapshot = compressCanvasToDataUrl(sourceEl, 640, 0.72);
+    async function acquireGpsForReport() {
+      if (gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lon)) return gps;
+      if (!navigator.geolocation) throw new Error("GPS is unavailable in this browser.");
+      const tryPos = (opts) =>
+        new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, opts));
+      let pos;
+      try {
+        pos = await tryPos({ enableHighAccuracy: true, maximumAge: 30000, timeout: 8000 });
+      } catch {
+        pos = await tryPos({ enableHighAccuracy: false, maximumAge: 120000, timeout: 8000 });
+      }
+      gps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      gpsAccuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null;
+      if (Number.isFinite(pos.coords.heading)) gpsHeading = pos.coords.heading;
+      const accTxt = gpsAccuracy ? ` ±${Math.round(gpsAccuracy)}m` : "";
+      $("cam-gps-status").textContent = `${gps.lat.toFixed(4)}, ${gps.lon.toFixed(4)}${accTxt}`;
+      return gps;
+    }
 
-      let loc = resolveCameraPotholeCoords(top);
-      if (!loc) {
-        try {
-          const pos = await new Promise((res, rej) =>
-            navigator.geolocation
-              ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 4000 })
-              : rej(new Error("GPS unavailable"))
-          );
-          gps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-          gpsAccuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null;
-          loc = resolveCameraPotholeCoords(top) || gps;
-        } catch {
-          showBanner("GPS permission is required to save a geolocated pothole report.", "is-error");
-          return;
-        }
+    $("cam-capture-btn").addEventListener("click", async () => {
+      const captureBtn = $("cam-capture-btn");
+      const top = lastBoxes.find((b) => b.classId !== 1) || lastBoxes[0];
+      if (!top) {
+        const msg = "No pothole detection to report yet. Start the camera or run Test Sample first.";
+        $("cam-status").textContent = msg;
+        showBanner(msg, "is-error");
+        return;
       }
 
+      captureBtn.disabled = true;
+      const origLabel = captureBtn.textContent;
+      captureBtn.textContent = "Saving…";
+      $("cam-status").textContent = "Capturing frame and locating GPS…";
+
       try {
-        const res = await fetch("/api/incidents", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({
-            confirmed: true,
-            label: top.label || "Pothole",
-            confidence: Number(Math.min(1, Math.max(0, top.confidence || 0.85)).toFixed(3)),
-            size_label: top.size || "Medium",
-            source: "camera-confirmed",
-            latitude: Number(loc.lat.toFixed(6)),
-            longitude: Number(loc.lon.toFixed(6)),
-            location_accuracy:
-              Number.isFinite(gpsAccuracy) && gpsAccuracy > 0 ? Math.round(gpsAccuracy) : null,
-            notes: `Manual camera capture · YOLO ${Math.round((top.confidence || 0) * 100)}% · Dist ${top.distanceM ?? "—"}m · H ${top.heightCm ?? "—"}cm · W ${top.widthCm ?? "—"}cm · Depth ~${top.depthCm ?? "—"}cm`,
-            photo: snapshot,
-          }),
-        });
+        const sourceEl = !videoEl.hidden && videoEl.readyState >= 2 ? videoEl : sampleImg;
+        let snapshot = null;
+        try {
+          snapshot = compressCanvasToDataUrl(sourceEl, 640, 0.72);
+          if (snapshot && snapshot.length > 600000) {
+            snapshot = compressCanvasToDataUrl(sourceEl, 480, 0.52);
+          }
+        } catch (snapErr) {
+          console.warn("Snapshot capture skipped:", snapErr?.message || snapErr);
+          snapshot = null;
+        }
+
+        let loc = resolveCameraPotholeCoords(top);
+        if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lon)) {
+          try {
+            await acquireGpsForReport();
+            loc = resolveCameraPotholeCoords(top) || gps;
+          } catch (geoErr) {
+            const msg = geoErr?.code === 1
+              ? "Location permission denied. Allow location access in your browser to report a pothole."
+              : "Could not get GPS coordinates. Move to an open area or enable location services and retry.";
+            $("cam-status").textContent = msg;
+            showBanner(msg, "is-error");
+            $("cam-banner").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            return;
+          }
+        }
+
+        const safeSize = ["Small", "Medium", "Large", "Unknown"].includes(top.size) ? top.size : "Medium";
+        const safeAcc =
+          Number.isFinite(gpsAccuracy) && gpsAccuracy > 0 && gpsAccuracy <= 50000
+            ? Math.round(gpsAccuracy)
+            : null;
+        const safeConf = Number.isFinite(Number(top.confidence))
+          ? Number(Math.min(1, Math.max(0, Number(top.confidence))).toFixed(3))
+          : 0.85;
+
+        $("cam-status").textContent = "Saving report to database…";
+        const res = await fetchWithTimeout(
+          "/api/incidents",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({
+              confirmed: true,
+              label: top.label || "Pothole",
+              confidence: safeConf,
+              size_label: safeSize,
+              source: "camera-confirmed",
+              latitude: Number(loc.lat.toFixed(6)),
+              longitude: Number(loc.lon.toFixed(6)),
+              location_accuracy: safeAcc,
+              notes: `Manual camera capture · YOLO ${Math.round(safeConf * 100)}% · Dist ${top.distanceM ?? "—"}m · H ${top.heightCm ?? "—"}cm · W ${top.widthCm ?? "—"}cm · Depth ~${top.depthCm ?? "—"}cm`,
+              photo: snapshot,
+            }),
+          },
+          15000
+        );
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Failed to save capture.");
+        if (!res.ok || !data?.incident) {
+          throw new Error(data.error || `Failed to save capture (HTTP ${res.status}).`);
+        }
+
         allIncidents.unshift(data.incident);
         autoSavedCoords.push({ lat: Number(data.incident.latitude), lon: Number(data.incident.longitude) });
         autoSavedAtById.set(String(data.incident.id), Date.now());
+        autoSavedCount++;
+        $("cam-autosave-count").textContent = `${autoSavedCount} saved`;
         updateDbBadges();
         pushLog("saved", `Manual capture ${data.incident.id}`, Number(data.incident.latitude), Number(data.incident.longitude));
-        showBanner(`Saved live capture ${data.incident.id} to database.`, "is-success");
+        const okMsg = `Saved live capture ${data.incident.id} to database.`;
+        $("cam-status").textContent = okMsg;
+        showBanner(okMsg, "is-success");
+        $("cam-banner").scrollIntoView({ behavior: "smooth", block: "nearest" });
       } catch (err) {
-        showBanner(err.message, "is-error");
+        const errMsg = err?.name === "AbortError"
+          ? "Request timed out while saving report. Please try again."
+          : err.message || "Could not save capture.";
+        $("cam-status").textContent = errMsg;
+        showBanner(errMsg, "is-error");
+        $("cam-banner").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } finally {
+        captureBtn.textContent = origLabel;
+        captureBtn.disabled = lastBoxes.length === 0;
       }
     });
 
